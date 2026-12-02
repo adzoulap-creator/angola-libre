@@ -1,0 +1,49 @@
+.rg-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #dbeafe;
+  transform: translateZ(18px);
+}
+
+.rg-roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 22px;
+  transform: translateZ(24px);
+}
+
+.rg-role {
+  min-height: 44px;
+  padding: 10px 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rg-role:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.rg-role.is-active,
+.rg-role.is-active:hover {
+  background: #fff;
+  color: #0b2a8a;
+  border-color: #fff;
+  box-shadow: 0 10px 18px rgba(3, 40, 70, 0.3);
+}
+
+.rg-hint {
+  margin: -8px 0 18px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: #dbeafe;
+  transform: translateZ(18px);
+}
