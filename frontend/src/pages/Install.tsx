@@ -19,7 +19,7 @@ export default function Install() {
   const platform = detectPlatform()
   const host = window.location.hostname
   const isLocal = host === 'localhost' || host === '127.0.0.1'
-  const url = `${window.location.origin}/installer`
+  const url = `${window.location.origin}/`
   const canPrompt = getDeferredPrompt() !== null
   const justInstalled = wasInstalled()
 
