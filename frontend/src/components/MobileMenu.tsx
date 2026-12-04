@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import './MobileMenu.css'
 
-type Page = 'dashboard' | 'classes'
+type Page = 'dashboard' | 'classes' | 'qr'
 
 interface Props {
   current: Page
@@ -15,13 +15,14 @@ interface Props {
 const roleLabels: Record<string, string> = {
   ADMIN: 'Administration',
   PROFESSEUR: 'Professeur',
-  PARENT: 'Parent',
+  PARENT: 'Parents',
   ELEVE: 'Élève',
 }
 
 const allItems: { key: Page; label: string; icon: string; path: string; admin?: boolean }[] = [
   { key: 'dashboard', label: 'Tableau de bord', icon: '📊', path: '/tableau-de-bord' },
   { key: 'classes', label: 'Classes', icon: '🏫', path: '/classes', admin: true },
+  { key: 'qr', label: 'QR des cartes', icon: '🔳', path: '/qr-carte', admin: true },
 ]
 
 export default function MobileMenu({ current, role, onLogout, variant = 'light' }: Props) {

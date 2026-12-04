@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import QRCode from 'qrcode'
 import {
   detectPlatform,
   getDeferredPrompt,
@@ -14,17 +13,15 @@ import './Install.css'
 export default function Install() {
   const navigate = useNavigate()
   const [, setTick] = useState(0)
-  const [qr, setQr] = useState('')
   const [alreadyInstalled, setAlreadyInstalled] = useState(false)
   const platform = detectPlatform()
   const host = window.location.hostname
   const isLocal = host === 'localhost' || host === '127.0.0.1'
-  const url = `${window.location.origin}/`
   const canPrompt = getDeferredPrompt() !== null
   const justInstalled = wasInstalled()
 
   useEffect(() => {
-    if (isStandalone()) navigate('/tableau-de-bord', { replace: true })
+    if (isStandalone()) navigate('/', { replace: true })
   }, [navigate])
 
   useEffect(() => onPwaChange(() => setTick((t) => t + 1)), [])
@@ -37,17 +34,6 @@ export default function Install() {
       .catch(() => undefined)
   }, [])
 
-  useEffect(() => {
-    QRCode.toDataURL(url, {
-      width: 1024,
-      margin: 1,
-      errorCorrectionLevel: 'M',
-      color: { dark: '#071a4d', light: '#ffffff' },
-    })
-      .then(setQr)
-      .catch(() => setQr(''))
-  }, [url])
-
   const done = justInstalled || alreadyInstalled
 
   return (
@@ -57,11 +43,11 @@ export default function Install() {
 
       <header className="ins-top">
         <button className="ins-back" onClick={() => navigate('/')}>
-          ← Accueil
+          ← Retour
         </button>
       </header>
 
-      <main className="ins-main">
+      <main className="ins-main ins-main-one">
         <section className="ins-card">
           <img className="ins-icon" src="/icons/icon-192.png" alt="Angola Libre" />
           <h1>Angola Libre</h1>
@@ -99,35 +85,15 @@ export default function Install() {
             </ol>
           )}
 
-          <button className="ins-ghost" onClick={() => navigate('/')}>
-            Continuer dans le navigateur
-          </button>
-        </section>
-
-        <section className="ins-card ins-qr">
-          <h2>Scannez pour ouvrir l'application</h2>
-          <p className="ins-sub">
-            Pointez l'appareil photo de votre téléphone vers ce code. Si l'application est déjà
-            installée, elle s'ouvre. Sinon, vous pourrez l'installer.
-          </p>
-          <div className="ins-qr-box">{qr ? <img src={qr} alt="QR code de l'application" /> : null}</div>
-          <p className="ins-url">{url}</p>
-          {qr && (
-            <a className="ins-ghost ins-download" href={qr} download="angola-libre-qr.png">
-              ⬇ Télécharger le QR code
-            </a>
-          )}
-          {isLocal && (
-            <div className="ins-status ins-warn">
-              Vous êtes sur « {host} » : un autre téléphone ne pourra pas ouvrir ce code. Il faut une
-              adresse publique en HTTPS (mise en ligne de l'application).
-            </div>
-          )}
           {!isLocal && !window.isSecureContext && (
             <div className="ins-status ins-warn">
               Cette adresse n'est pas en HTTPS : l'installation de l'application est impossible.
             </div>
           )}
+
+          <button className="ins-ghost" onClick={() => navigate('/')}>
+            Retour
+          </button>
         </section>
       </main>
     </div>

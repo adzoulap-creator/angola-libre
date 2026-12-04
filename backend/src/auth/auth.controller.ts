@@ -19,6 +19,24 @@ export class AuthController {
     return this.auth.login(dto.email, dto.password);
   }
 
+  @Post('acces')
+  acces(@Body() dto: { cle?: string }) {
+    return this.auth.verifierAcces(dto?.cle);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @Get('acces-cle')
+  accesCle() {
+    return this.auth.cleAcces();
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('session')
+  session(@Request() req: { user: { id: number } }) {
+    return this.auth.session(req.user.id);
+  }
+
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @Get('profile')

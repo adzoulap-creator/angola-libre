@@ -12,4 +12,21 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status
+    const url: string = error?.config?.url ?? ''
+    const publicCall = url === '/auth/login' || url === '/auth/acces' || url === '/auth/register'
+    if (status === 401 && !publicCall && localStorage.getItem('token')) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('role')
+      if (window.location.pathname !== '/login') {
+        window.location.assign('/login')
+      }
+    }
+    return Promise.reject(error)
+  },
+)
+
 export default api

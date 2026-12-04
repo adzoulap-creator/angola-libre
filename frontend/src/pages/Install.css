@@ -69,6 +69,11 @@
   padding-bottom: max(40px, env(safe-area-inset-bottom));
 }
 
+.ins-main-one {
+  grid-template-columns: minmax(0, 520px);
+  justify-content: center;
+}
+
 .ins-card {
   display: flex;
   flex-direction: column;
@@ -239,4 +244,11 @@
   .ins-card {
     animation: none;
   }
+}
+
+.ins-primary.ins-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }

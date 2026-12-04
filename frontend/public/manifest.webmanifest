@@ -4,7 +4,7 @@
   "short_name": "Angola Libre",
   "description": "Plateforme de gestion scolaire du complexe scolaire Angola Libre",
   "lang": "fr",
-  "start_url": "/tableau-de-bord",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

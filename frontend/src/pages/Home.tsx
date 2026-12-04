@@ -47,7 +47,7 @@ export default function Home() {
             endroit, même quand internet coupe.
           </p>
           <button className="btn-primary" onClick={goNext}>
-            {connected ? 'Ouvrir la plateforme' : 'Se connecter'}
+            Aller sur la plateforme
           </button>
           <ul className="chips">
             <li>Web</li>

@@ -2,15 +2,20 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { createHash, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 
 const ROLES_PERSONNEL: string[] = ['ADMIN', 'PROFESSEUR'];
+const SESSION_DURATION = '365d';
+
+const digest = (value: string) => createHash('sha256').update(value).digest();
 
 @Injectable()
 export class AuthService {
@@ -49,10 +54,41 @@ export class AuthService {
     if (!user || !(await bcrypt.compare(password, user.password))) {
       throw new UnauthorizedException('Identifiants invalides');
     }
-    const token = await this.jwt.signAsync({
-      sub: user.id,
-      role: user.role,
-    });
-    return { access_token: token, role: user.role };
+    return this.issue(user.id, user.role);
+  }
+
+  async session(userId: number) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('Session expirée');
+    }
+    return this.issue(user.id, user.role);
+  }
+
+  verifierAcces(cle?: string) {
+    const expected = this.config.get<string>('ACCES_KEY');
+    if (!expected || typeof cle !== 'string' || cle.length === 0) {
+      throw new UnauthorizedException('QR code invalide');
+    }
+    if (!timingSafeEqual(digest(cle), digest(expected))) {
+      throw new UnauthorizedException('QR code invalide');
+    }
+    return { ok: true };
+  }
+
+  cleAcces() {
+    const expected = this.config.get<string>('ACCES_KEY');
+    if (!expected) {
+      throw new ServiceUnavailableException("La variable ACCES_KEY n'est pas définie sur le serveur");
+    }
+    return { cle: expected };
+  }
+
+  private async issue(id: number, role: string) {
+    const token = await this.jwt.signAsync(
+      { sub: id, role },
+      { expiresIn: SESSION_DURATION },
+    );
+    return { access_token: token, role };
   }
 }

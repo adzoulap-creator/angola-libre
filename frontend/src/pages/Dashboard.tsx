@@ -180,6 +180,11 @@ export default function Dashboard() {
               Classes
             </button>
           )}
+          {isAdmin && (
+            <button className="db-tab" onClick={() => navigate('/qr-carte')}>
+              QR des cartes
+            </button>
+          )}
         </nav>
       </header>
 
