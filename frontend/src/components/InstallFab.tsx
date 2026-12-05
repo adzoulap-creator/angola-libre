@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  detectPlatform,
   getDeferredPrompt,
   isStandalone,
   onPwaChange,
@@ -16,9 +15,7 @@ export default function InstallFab() {
 
   useEffect(() => onPwaChange(() => setTick((t) => t + 1)), [])
 
-  const installable = getDeferredPrompt() !== null
-  const needsSteps = detectPlatform() === 'ios'
-  const visible = !isStandalone() && !wasInstalled() && (installable || needsSteps)
+  const visible = !isStandalone() && !wasInstalled()
 
   useEffect(() => {
     document.body.classList.toggle('has-ifab', visible)
