@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import jsQR from 'jsqr'
 import { extractKey, unlock, verifyKey } from '../access'
-import { isStandalone } from '../pwa'
+import InstallFab from '../components/InstallFab'
 import './Scan.css'
 
 type Status = 'idle' | 'camera' | 'checking' | 'invalid' | 'network' | 'denied' | 'unsupported'
@@ -12,7 +12,6 @@ interface Props {
 }
 
 export default function Scan({ onUnlocked }: Props) {
-  const navigate = useNavigate()
   const location = useLocation()
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -218,13 +217,9 @@ export default function Scan({ onUnlocked }: Props) {
             </>
           )}
 
-          {!isStandalone() && status !== 'camera' && status !== 'checking' && (
-            <button className="sc-ghost" onClick={() => navigate('/installer')}>
-              📲 Installer l'application
-            </button>
-          )}
         </section>
       </main>
+      {status !== 'camera' && status !== 'checking' && <InstallFab />}
     </div>
   )
 }
