@@ -26,7 +26,7 @@ export interface Illustration {
   auteur: string;
 }
 
-interface Programme {
+export interface Programme {
   titre: string;
   niveau: string;
   requete: string;
@@ -59,7 +59,7 @@ const PROGRAMMES: Record<string, Programme[]> = {
   ],
 };
 
-interface Erreurs {
+export interface Erreurs {
   videos?: string;
   livres?: string;
   images?: string;
