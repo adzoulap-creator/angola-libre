@@ -10,6 +10,7 @@ interface Video {
   titre: string
   chaine: string
   vignette: string
+  source?: 'EAD' | 'Autre'
 }
 
 interface Livre {
@@ -65,6 +66,7 @@ function VideoCard({ video, badge, titre, onOpen }: { video: Video; badge?: stri
           <PlayIcon />
         </span>
         {badge && <span className="ap-level">{badge}</span>}
+        {video.source === 'EAD' && <span className="ap-ead">École à domicile</span>}
       </span>
       <span className="ap-video-title">{titre ?? video.titre}</span>
       <span className="ap-video-meta">{titre ? video.titre : video.chaine}</span>
@@ -220,6 +222,12 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
 
   return (
     <section className="ap">
+      <div className="ap-hero">
+        <span className="ap-hero-kicker">Apprentissage</span>
+        <h2>L'école continue à tout moment</h2>
+        <p>Cours en vidéo, livres et images, où que vous soyez.</p>
+      </div>
+
       <form className="ap-search" role="search" onSubmit={lancer}>
         <svg viewBox="0 0 24 24" aria-hidden="true" className="ap-search-icon">
           <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />

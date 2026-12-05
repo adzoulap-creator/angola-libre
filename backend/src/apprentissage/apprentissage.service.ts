@@ -8,6 +8,7 @@ export interface Video {
   titre: string;
   chaine: string;
   vignette: string;
+  source?: 'EAD' | 'Autre';
 }
 
 export interface Livre {
@@ -65,7 +66,8 @@ export interface Erreurs {
   images?: string;
 }
 
-const TTL_MS = 12 * 60 * 60 * 1000;
+const TTL_MS = 24 * 60 * 60 * 1000;
+const EST_EAD = /\bEAD\b|EADTV|[ée]cole à domicile|ecole a domicile/i;
 const MAX_ENTREES = 500;
 
 function decoder(texte: string) {
@@ -252,14 +254,28 @@ export class ApprentissageService {
     });
   }
 
+  private async videoDuCours(requete: string): Promise<Video | null> {
+    let candidats: Video[] = [];
+    try {
+      candidats = await this.chercherVideos(`EADTV école à domicile ${requete}`, 8);
+    } catch (e) {
+      if (e instanceof Error && e.message === 'CLE_MANQUANTE') throw e;
+      const statut = (e as { statut?: number }).statut;
+      if (statut === 403 || statut === 429) throw e;
+    }
+    const ead = candidats.find((v) => EST_EAD.test(v.titre) || EST_EAD.test(v.chaine));
+    if (ead) return { ...ead, source: 'EAD' };
+    const autres = await this.chercherVideos(requete, 1);
+    return autres[0] ? { ...autres[0], source: 'Autre' } : null;
+  }
+
   async cours(cycle: string) {
     const programme = PROGRAMMES[cycle] ?? [];
     let erreur: string | undefined;
     const cours = await Promise.all(
       programme.map(async (p) => {
         try {
-          const videos = await this.chercherVideos(p.requete, 1);
-          return { titre: p.titre, niveau: p.niveau, video: videos[0] ?? null };
+          return { titre: p.titre, niveau: p.niveau, video: await this.videoDuCours(p.requete) };
         } catch (e) {
           erreur = this.messageErreur(e, 'videos');
           return { titre: p.titre, niveau: p.niveau, video: null };
