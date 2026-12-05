@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -35,15 +36,42 @@ export class AuthService {
         throw new ForbiddenException("Code d'inscription du personnel incorrect");
       }
     }
+    if (dto.role === 'ELEVE' && !dto.cycle) {
+      throw new BadRequestException('Choisissez votre cycle');
+    }
+    const taken = await this.prisma.user.findFirst({
+      where: { nomUtilisateur: { equals: dto.nomUtilisateur, mode: 'insensitive' } },
+    });
+    if (taken) {
+      throw new ConflictException("Ce nom d'utilisateur est déjà pris");
+    }
     const hash = await bcrypt.hash(dto.password, 10);
     try {
       const user = await this.prisma.user.create({
-        data: { email: dto.email, password: hash, role: dto.role as any },
+        data: {
+          email: dto.email,
+          password: hash,
+          role: dto.role as any,
+          nomUtilisateur: dto.nomUtilisateur,
+          cycle: dto.role === 'ELEVE' ? dto.cycle : null,
+        },
       });
-      return { id: user.id, email: user.email, role: user.role };
+      return {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        nomUtilisateur: user.nomUtilisateur,
+        cycle: user.cycle,
+      };
     } catch (e) {
-      if ((e as { code?: string }).code === 'P2002') {
-        throw new ConflictException('Cet email est déjà utilisé');
+      const error = e as { code?: string; meta?: { target?: string[] | string } };
+      if (error.code === 'P2002') {
+        const target = String(error.meta?.target ?? '');
+        throw new ConflictException(
+          target.includes('nomUtilisateur')
+            ? "Ce nom d'utilisateur est déjà pris"
+            : 'Cet email est déjà utilisé',
+        );
       }
       throw e;
     }
@@ -54,7 +82,7 @@ export class AuthService {
     if (!user || !(await bcrypt.compare(password, user.password))) {
       throw new UnauthorizedException('Identifiants invalides');
     }
-    return this.issue(user.id, user.role);
+    return this.issue(user);
   }
 
   async session(userId: number) {
@@ -62,7 +90,7 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException('Session expirée');
     }
-    return this.issue(user.id, user.role);
+    return this.issue(user);
   }
 
   verifierAcces(cle?: string) {
@@ -84,11 +112,21 @@ export class AuthService {
     return { cle: expected };
   }
 
-  private async issue(id: number, role: string) {
+  private async issue(user: {
+    id: number;
+    role: string;
+    nomUtilisateur: string | null;
+    cycle: string | null;
+  }) {
     const token = await this.jwt.signAsync(
-      { sub: id, role },
+      { sub: user.id, role: user.role },
       { expiresIn: SESSION_DURATION },
     );
-    return { access_token: token, role };
+    return {
+      access_token: token,
+      role: user.role,
+      nomUtilisateur: user.nomUtilisateur,
+      cycle: user.cycle,
+    };
   }
 }

@@ -40,9 +40,10 @@ export async function verifyKey(cle: string): Promise<'ok' | 'invalid' | 'networ
 export async function renewSession() {
   if (!localStorage.getItem('token')) return
   try {
-    const { data } = await api.get<{ access_token: string; role: string }>('/auth/session')
+    const { data } = await api.get<{ access_token: string; role: string; cycle: string | null }>('/auth/session')
     localStorage.setItem('token', data.access_token)
     localStorage.setItem('role', data.role)
+    localStorage.setItem('cycle', data.cycle ?? '')
   } catch {
     return
   }

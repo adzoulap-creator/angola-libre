@@ -1,0 +1,329 @@
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import axios from 'axios'
+import api from '../api/client'
+import CycleIcon from '../components/CycleIcon'
+import MobileMenu from '../components/MobileMenu'
+import { cycleByCode, cycleBySlug } from '../cycles'
+import './Dashboard.css'
+import './Cycle.css'
+
+interface Publication {
+  id: number
+  titre: string
+  contenu: string
+  image: string | null
+  createdAt: string
+  auteur: { nomUtilisateur: string | null }
+  peutSupprimer: boolean
+}
+
+const roleLabels: Record<string, string> = {
+  ADMIN: 'Administration',
+  PROFESSEUR: 'Professeur',
+  PARENT: 'Parents',
+  ELEVE: 'Élève',
+}
+
+const formatter = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' })
+
+function timeAgo(iso: string) {
+  const seconds = Math.round((new Date(iso).getTime() - Date.now()) / 1000)
+  const abs = Math.abs(seconds)
+  if (abs < 60) return "à l'instant"
+  if (abs < 3600) return formatter.format(Math.round(seconds / 60), 'minute')
+  if (abs < 86400) return formatter.format(Math.round(seconds / 3600), 'hour')
+  if (abs < 86400 * 30) return formatter.format(Math.round(seconds / 86400), 'day')
+  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+async function compress(file: File) {
+  const bitmap = await createImageBitmap(file)
+  const scale = Math.min(1, 960 / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('canvas')
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  bitmap.close()
+  let quality = 0.72
+  let data = canvas.toDataURL('image/jpeg', quality)
+  while (data.length > 450000 && quality > 0.4) {
+    quality -= 0.1
+    data = canvas.toDataURL('image/jpeg', quality)
+  }
+  return data
+}
+
+function messageFrom(err: unknown, fallback: string) {
+  if (axios.isAxiosError(err)) {
+    if (!err.response) return 'Serveur injoignable.'
+    const m = err.response.data?.message
+    if (Array.isArray(m)) return String(m[0])
+    if (typeof m === 'string') return m
+  }
+  return fallback
+}
+
+export default function Cycle() {
+  const { slug } = useParams()
+  const navigate = useNavigate()
+  const cycle = cycleBySlug(slug)
+  const role = localStorage.getItem('role') ?? ''
+  const myCycle = cycleByCode(localStorage.getItem('cycle'))
+  const [items, setItems] = useState<Publication[] | null>(null)
+  const [error, setError] = useState('')
+  const [composing, setComposing] = useState(false)
+  const [titre, setTitre] = useState('')
+  const [contenu, setContenu] = useState('')
+  const [image, setImage] = useState<string | null>(null)
+  const [formError, setFormError] = useState('')
+  const [sending, setSending] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const code = cycle?.code
+
+  useEffect(() => {
+    if (!cycle) navigate('/tableau-de-bord', { replace: true })
+  }, [cycle, navigate])
+
+  const load = useCallback(() => {
+    if (!code) return
+    setError('')
+    api
+      .get<Publication[]>('/publications', { params: { cycle: code } })
+      .then(({ data }) => setItems(data))
+      .catch(() => setError('Impossible de charger les publications.'))
+  }, [code])
+
+  useEffect(() => {
+    setItems(null)
+    setComposing(false)
+    load()
+  }, [load])
+
+  if (!cycle) return null
+
+  const canPublish = role === 'ELEVE' && myCycle?.code === cycle.code
+
+  const logout = () => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('role')
+    localStorage.removeItem('cycle')
+    navigate('/')
+  }
+
+  const reset = () => {
+    setTitre('')
+    setContenu('')
+    setImage(null)
+    setFormError('')
+    if (fileRef.current) fileRef.current.value = ''
+  }
+
+  const pickImage = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setFormError('')
+    try {
+      setImage(await compress(file))
+    } catch {
+      setImage(null)
+      setFormError('Cette photo ne peut pas être lue. Essayez une autre image (JPG ou PNG).')
+    }
+  }
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setFormError('')
+    setSending(true)
+    try {
+      await api.post('/publications', { titre: titre.trim(), contenu: contenu.trim(), ...(image ? { image } : {}) })
+      reset()
+      setComposing(false)
+      load()
+    } catch (err) {
+      setFormError(messageFrom(err, 'Publication impossible'))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const remove = async (id: number) => {
+    if (!window.confirm('Supprimer cette publication ?')) return
+    try {
+      await api.delete(`/publications/${id}`)
+      setItems((list) => list?.filter((p) => p.id !== id) ?? null)
+    } catch (err) {
+      setError(messageFrom(err, 'Suppression impossible'))
+    }
+  }
+
+  return (
+    <div className="db">
+      <div className="db-orb db-orb-a" />
+      <div className="db-orb db-orb-b" />
+
+      <header className="db-nav">
+        <div className="db-nav-top">
+          <button className="db-brand" onClick={() => navigate('/')}>
+            🎓 Angola Libre
+          </button>
+          <div className="db-nav-right">
+            <span className="db-role">{roleLabels[role] ?? role}</span>
+            <button className="db-logout" onClick={logout}>
+              Déconnexion
+            </button>
+            <MobileMenu current="dashboard" role={role} onLogout={logout} variant="dark" />
+          </div>
+        </div>
+        <nav className="db-tabs">
+          <button className="db-tab" onClick={() => navigate('/tableau-de-bord')}>
+            Tableau de bord
+          </button>
+          <button className="db-tab db-tab-active">{cycle.nom}</button>
+        </nav>
+      </header>
+
+      <main className="db-main cy-main">
+        <button className="cy-back" onClick={() => navigate('/tableau-de-bord')}>
+          ← Tableau de bord
+        </button>
+
+        <section className="cy-head">
+          <span className="cy-badge">
+            <CycleIcon code={cycle.code} />
+          </span>
+          <div>
+            <h1>{cycle.nom}</h1>
+            <p>{cycle.desc} · publications des élèves</p>
+          </div>
+        </section>
+
+        {canPublish && !composing && (
+          <button className="cy-new" onClick={() => setComposing(true)}>
+            ✏️ Nouvelle publication
+          </button>
+        )}
+
+        {role === 'ELEVE' && !myCycle && (
+          <div className="cy-info">
+            Votre compte n'a pas de cycle : vous ne pouvez pas publier. Contactez l'administration.
+          </div>
+        )}
+
+        {role === 'ELEVE' && myCycle && myCycle.code !== cycle.code && (
+          <div className="cy-info">
+            Vous publiez dans votre cycle : <b>{myCycle.nom}</b>.{' '}
+            <button onClick={() => navigate(`/cycle/${myCycle.slug}`)}>Y aller</button>
+          </div>
+        )}
+
+        {canPublish && composing && (
+          <form className="db-card cy-form" onSubmit={submit}>
+            <h2>Nouvelle publication</h2>
+
+            <label>
+              Titre
+              <input
+                value={titre}
+                onChange={(e) => setTitre(e.target.value)}
+                maxLength={120}
+                placeholder="Le titre de votre publication"
+                required
+              />
+            </label>
+
+            <label>
+              Texte
+              <textarea
+                value={contenu}
+                onChange={(e) => setContenu(e.target.value)}
+                maxLength={3000}
+                rows={6}
+                placeholder="Écrivez ici votre exposé, votre poème, votre projet..."
+                required
+              />
+              <small>{contenu.length}/3000</small>
+            </label>
+
+            <div className="cy-photo">
+              <input ref={fileRef} type="file" accept="image/*" onChange={pickImage} hidden />
+              {image ? (
+                <div className="cy-preview">
+                  <img src={image} alt="Aperçu de la photo" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImage(null)
+                      if (fileRef.current) fileRef.current.value = ''
+                    }}
+                  >
+                    Retirer la photo
+                  </button>
+                </div>
+              ) : (
+                <button type="button" className="cy-add-photo" onClick={() => fileRef.current?.click()}>
+                  📷 Ajouter une photo (facultatif)
+                </button>
+              )}
+            </div>
+
+            {formError && <div className="db-error">{formError}</div>}
+
+            <div className="cy-actions">
+              <button type="submit" className="cy-publish" disabled={sending || !titre.trim() || !contenu.trim()}>
+                {sending ? 'Publication...' : 'Publier'}
+              </button>
+              <button
+                type="button"
+                className="cy-cancel"
+                onClick={() => {
+                  reset()
+                  setComposing(false)
+                }}
+              >
+                Annuler
+              </button>
+            </div>
+          </form>
+        )}
+
+        {error && <div className="db-error">{error}</div>}
+
+        {items === null && !error && <p className="cy-state">Chargement...</p>}
+
+        {items?.length === 0 && (
+          <div className="db-card cy-empty">
+            <span>{cycle.nom}</span>
+            <p>Aucune publication pour le moment.</p>
+            {canPublish && <small>Soyez le premier à publier !</small>}
+          </div>
+        )}
+
+        <div className="cy-feed">
+          {items?.map((p) => (
+            <article className="db-card cy-post" key={p.id}>
+              <header>
+                <span className="cy-avatar">{(p.auteur.nomUtilisateur ?? '?').charAt(0).toUpperCase()}</span>
+                <div>
+                  <b>{p.auteur.nomUtilisateur ?? 'Élève'}</b>
+                  <small>{timeAgo(p.createdAt)}</small>
+                </div>
+                {p.peutSupprimer && (
+                  <button className="cy-del" onClick={() => remove(p.id)} aria-label="Supprimer la publication">
+                    Supprimer
+                  </button>
+                )}
+              </header>
+              <h3>{p.titre}</h3>
+              <p>{p.contenu}</p>
+              {p.image && <img src={p.image} alt={`Photo de la publication « ${p.titre} »`} loading="lazy" />}
+            </article>
+          ))}
+        </div>
+      </main>
+    </div>
+  )
+}

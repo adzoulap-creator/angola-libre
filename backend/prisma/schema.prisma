@@ -20,6 +20,9 @@ model User {
   password  String
   role      Role     @default(PROFESSEUR)
   createdAt DateTime @default(now())
+  nomUtilisateur String?       @unique
+  cycle          Cycle?
+  publications   Publication[]
 }
 
 model Classe {
@@ -38,4 +41,23 @@ model Eleve {
   classeId  Int?
   classe    Classe?   @relation(fields: [classeId], references: [id])
   createdAt DateTime  @default(now())
+}
+enum Cycle {
+  PRESCOLAIRE
+  PRIMAIRE
+  COLLEGE
+  LYCEE
+}
+
+model Publication {
+  id        Int      @id @default(autoincrement())
+  titre     String
+  contenu   String
+  image     String?
+  cycle     Cycle
+  createdAt DateTime @default(now())
+  auteurId  Int
+  auteur    User     @relation(fields: [auteurId], references: [id], onDelete: Cascade)
+
+  @@index([cycle, createdAt])
 }

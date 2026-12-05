@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard'
 import Install from './pages/Install'
 import Scan from './pages/Scan'
 import CarteQr from './pages/CarteQr'
+import Cycle from './pages/Cycle'
 
 function Private({ children, roles }: { children: ReactElement; roles?: string[] }) {
   const token = localStorage.getItem('token')
@@ -64,6 +65,14 @@ export default function App() {
           element={
             <Private roles={['ADMIN']}>
               <Classes />
+            </Private>
+          }
+        />
+        <Route
+          path="/cycle/:slug"
+          element={
+            <Private>
+              <Cycle />
             </Private>
           }
         />

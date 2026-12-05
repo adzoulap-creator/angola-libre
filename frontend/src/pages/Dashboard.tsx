@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import api from '../api/client'
+import CycleSelector from '../components/CycleSelector'
 import MobileMenu from '../components/MobileMenu'
 import { evenements, typeLabels, type Evenement } from '../data/evenements'
 import './Dashboard.css'
@@ -64,6 +65,7 @@ export default function Dashboard() {
   const clearSession = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('role')
+    localStorage.removeItem('cycle')
   }
 
   const logout = () => {
@@ -83,6 +85,7 @@ export default function Dashboard() {
         if (axios.isAxiosError(e) && e.response?.status === 401) {
           localStorage.removeItem('token')
           localStorage.removeItem('role')
+          localStorage.removeItem('cycle')
           navigate('/login')
         } else {
           setError('Impossible de charger les données. Vérifiez que le serveur est lancé.')
@@ -199,9 +202,11 @@ export default function Dashboard() {
           <p className="db-school">Complexe scolaire Angola Libre</p>
         </section>
 
+        <CycleSelector />
+
         <section>
           <div className="db-cycle-head">
-            <span className="db-cycle-badge">Cycle Lycée</span>
+            <span className="db-cycle-badge">Vue d'ensemble</span>
             <h2>Aperçu de l'année en cours</h2>
           </div>
 

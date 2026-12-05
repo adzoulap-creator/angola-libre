@@ -1,6 +1,7 @@
 import { useRef, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ecole from '../assets/ecole.jpg'
+import InstallFab from '../components/InstallFab'
 import './Home.css'
 
 export default function Home() {
@@ -55,9 +56,6 @@ export default function Home() {
             <li>Windows</li>
             <li>Mode hors-ligne</li>
           </ul>
-          <button className="btn-install" onClick={() => navigate('/installer')}>
-            📲 Installer l'application
-          </button>
         </section>
 
         <section className="hero-scene" onMouseMove={handleMove} onMouseLeave={handleLeave}>
@@ -91,6 +89,8 @@ export default function Home() {
           </div>
         </section>
       </main>
+
+      <InstallFab />
     </div>
   )
 }

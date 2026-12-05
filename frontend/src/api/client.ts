@@ -21,6 +21,7 @@ api.interceptors.response.use(
     if (status === 401 && !publicCall && localStorage.getItem('token')) {
       localStorage.removeItem('token')
       localStorage.removeItem('role')
+      localStorage.removeItem('cycle')
       if (window.location.pathname !== '/login') {
         window.location.assign('/login')
       }

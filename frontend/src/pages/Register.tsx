@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import api from '../api/client'
+import { cycles, type CycleCode } from '../cycles'
 import './Login.css'
 import './Register.css'
 
@@ -29,6 +30,8 @@ export default function Register() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [role, setRole] = useState<Role>('PARENT')
+  const [username, setUsername] = useState('')
+  const [cycle, setCycle] = useState<CycleCode | ''>('')
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -56,12 +59,24 @@ export default function Register() {
       setError('Les mots de passe ne correspondent pas')
       return
     }
+    if (role === 'ELEVE' && !cycle) {
+      setError('Choisissez votre cycle')
+      return
+    }
     setLoading(true)
     try {
-      await api.post('/auth/register', { email, password, role, ...(staff ? { code } : {}) })
+      await api.post('/auth/register', {
+        email,
+        password,
+        role,
+        nomUtilisateur: username.trim(),
+        ...(role === 'ELEVE' ? { cycle } : {}),
+        ...(staff ? { code } : {}),
+      })
       const { data } = await api.post('/auth/login', { email, password })
       localStorage.setItem('token', data.access_token)
       localStorage.setItem('role', data.role)
+      localStorage.setItem('cycle', data.cycle ?? '')
       navigate('/tableau-de-bord')
     } catch (err) {
       setError(messageFrom(err))
@@ -107,6 +122,44 @@ export default function Register() {
                   </button>
                 ))}
               </div>
+
+              {role === 'ELEVE' && (
+                <>
+                  <p className="rg-label">Votre cycle</p>
+                  <div className="rg-roles">
+                    {cycles.map((c) => (
+                      <button
+                        key={c.code}
+                        type="button"
+                        className={`rg-role${cycle === c.code ? ' is-active' : ''}`}
+                        onClick={() => setCycle(c.code)}
+                      >
+                        {c.nom}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              <label className="lg-field">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Nom d'utilisateur"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  minLength={3}
+                  maxLength={20}
+                  pattern="[a-zA-Z0-9._\-]{3,20}"
+                  title="3 à 20 caractères : lettres, chiffres, point, tiret, tiret bas"
+                  required
+                />
+              </label>
+              <p className="rg-hint">Visible sur vos publications. 3 à 20 caractères, sans espace.</p>
 
               <label className="lg-field">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

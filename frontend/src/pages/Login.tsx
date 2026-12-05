@@ -37,6 +37,7 @@ export default function Login() {
       const { data } = await api.post('/auth/login', { email, password })
       localStorage.setItem('token', data.access_token)
       localStorage.setItem('role', data.role)
+      localStorage.setItem('cycle', data.cycle ?? '')
       if (remember) {
         localStorage.setItem('savedEmail', email)
       } else {
