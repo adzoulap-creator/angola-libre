@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import jsQR from 'jsqr'
 import { extractKey, unlock, verifyKey } from '../access'
@@ -17,6 +17,7 @@ export default function Scan({ onUnlocked }: Props) {
   const streamRef = useRef<MediaStream | null>(null)
   const unlockedRef = useRef(onUnlocked)
   const autoRef = useRef(false)
+  const fileRef = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<Status>('idle')
   const [lastKey, setLastKey] = useState<string | null>(null)
   const [hint, setHint] = useState('')
@@ -115,6 +116,49 @@ export default function Scan({ onUnlocked }: Props) {
       cancelAnimationFrame(raf)
     }
   }, [status, check])
+
+  const importImage = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setHint('')
+    setLastKey(null)
+    try {
+      const bitmap = await createImageBitmap(file)
+      const canvas = document.createElement('canvas')
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      if (!context) throw new Error('canvas')
+      let found: string | null = null
+      let readable = false
+      for (const largest of [1000, 1600, 500]) {
+        const scale = Math.min(1, largest / Math.max(bitmap.width, bitmap.height))
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+        const data = context.getImageData(0, 0, canvas.width, canvas.height)
+        const code = jsQR(data.data, data.width, data.height, { inversionAttempts: 'attemptBoth' })
+        if (code) {
+          readable = true
+          found = extractKey(code.data)
+          break
+        }
+      }
+      bitmap.close()
+      if (found) {
+        check(found)
+      } else {
+        setStatus('idle')
+        setHint(
+          readable
+            ? "Ce QR code n'est pas celui de la carte scolaire."
+            : "Aucun QR code lisible dans cette image. Choisissez une photo nette de la carte.",
+        )
+      }
+    } catch {
+      setStatus('idle')
+      setHint("Cette image ne peut pas être lue. Essayez une autre photo (JPG ou PNG).")
+    }
+  }
 
   const cancel = () => {
     stopCamera()
@@ -217,6 +261,20 @@ export default function Scan({ onUnlocked }: Props) {
             </>
           )}
 
+
+          {status !== 'camera' && status !== 'checking' && (
+            <>
+              {status === 'idle' && hint && (
+                <div className="sc-status sc-error" role="alert">
+                  {hint}
+                </div>
+              )}
+              <input ref={fileRef} type="file" accept="image/*" onChange={importImage} hidden />
+              <button type="button" className="sc-link" onClick={() => fileRef.current?.click()}>
+                🖼 Importer une image du QR code
+              </button>
+            </>
+          )}
         </section>
       </main>
       {status !== 'camera' && status !== 'checking' && <InstallFab />}

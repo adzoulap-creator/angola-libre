@@ -231,3 +231,21 @@
     animation: none;
   }
 }
+
+.sc-link {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: #bfdbfe;
+  font-family: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sc-link:hover {
+  color: #fff;
+}
