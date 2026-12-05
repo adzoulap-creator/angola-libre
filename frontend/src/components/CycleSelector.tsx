@@ -235,7 +235,7 @@ export default function CycleSelector() {
       </div>
 
       <button type="button" className="cs-go" onClick={() => openCycle(index)}>
-        Voir les publications · {current.nom}
+        Entrer · {current.nom}
       </button>
     </section>
   )

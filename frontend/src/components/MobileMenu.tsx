@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import { cycleByCode } from '../cycles'
 import './MobileMenu.css'
 
-type Page = 'dashboard' | 'classes' | 'qr'
+type Page = 'dashboard' | 'apprentissage' | 'classes' | 'qr'
 
 interface Props {
   current: Page
@@ -21,6 +22,7 @@ const roleLabels: Record<string, string> = {
 
 const allItems: { key: Page; label: string; icon: string; path: string; admin?: boolean }[] = [
   { key: 'dashboard', label: 'Tableau de bord', icon: '📊', path: '/tableau-de-bord' },
+  { key: 'apprentissage', label: 'Apprentissage', icon: '📚', path: '/apprentissage' },
   { key: 'classes', label: 'Classes', icon: '🏫', path: '/classes', admin: true },
   { key: 'qr', label: 'QR des cartes', icon: '🔳', path: '/qr-carte', admin: true },
 ]
@@ -51,7 +53,7 @@ export default function MobileMenu({ current, role, onLogout, variant = 'light' 
 
   const go = (path: string) => {
     setOpen(false)
-    navigate(path)
+    navigate(path === '/apprentissage' ? `/cycle/${cycleByCode(localStorage.getItem('cycle'))?.slug ?? 'lycee'}` : path)
   }
 
   const logout = () => {

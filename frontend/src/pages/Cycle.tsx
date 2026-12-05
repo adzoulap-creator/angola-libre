@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEv
 import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import api from '../api/client'
+import Apprentissage from '../components/Apprentissage'
 import CycleIcon from '../components/CycleIcon'
 import MobileMenu from '../components/MobileMenu'
-import { cycleByCode, cycleBySlug } from '../cycles'
+import { cycleByCode, cycleBySlug, cycles } from '../cycles'
 import './Dashboard.css'
 import './Cycle.css'
 
@@ -72,6 +73,7 @@ export default function Cycle() {
   const cycle = cycleBySlug(slug)
   const role = localStorage.getItem('role') ?? ''
   const myCycle = cycleByCode(localStorage.getItem('cycle'))
+  const [vue, setVue] = useState<'apprendre' | 'publications'>('apprendre')
   const [items, setItems] = useState<Publication[] | null>(null)
   const [error, setError] = useState('')
   const [composing, setComposing] = useState(false)
@@ -100,6 +102,7 @@ export default function Cycle() {
   useEffect(() => {
     setItems(null)
     setComposing(false)
+    setVue('apprendre')
     load()
   }, [load])
 
@@ -175,7 +178,7 @@ export default function Cycle() {
             <button className="db-logout" onClick={logout}>
               Déconnexion
             </button>
-            <MobileMenu current="dashboard" role={role} onLogout={logout} variant="dark" />
+            <MobileMenu current="apprentissage" role={role} onLogout={logout} variant="dark" />
           </div>
         </div>
         <nav className="db-tabs">
@@ -197,10 +200,50 @@ export default function Cycle() {
           </span>
           <div>
             <h1>{cycle.nom}</h1>
-            <p>{cycle.desc} · publications des élèves</p>
+            <p>{cycle.desc}</p>
           </div>
         </section>
 
+        <div className="cy-cycles" role="tablist" aria-label="Choisir un cycle">
+          {cycles.map((c) => (
+            <button
+              key={c.code}
+              type="button"
+              role="tab"
+              aria-selected={c.code === cycle.code}
+              className={`cy-cycle${c.code === cycle.code ? ' is-active' : ''}`}
+              onClick={() => navigate(`/cycle/${c.slug}`)}
+            >
+              {c.nom}
+            </button>
+          ))}
+        </div>
+
+        <div className="cy-switch" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={vue === 'apprendre'}
+            className={`cy-switch-btn${vue === 'apprendre' ? ' is-active' : ''}`}
+            onClick={() => setVue('apprendre')}
+          >
+            📚 Apprentissage
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={vue === 'publications'}
+            className={`cy-switch-btn${vue === 'publications' ? ' is-active' : ''}`}
+            onClick={() => setVue('publications')}
+          >
+            ✏️ Publications
+          </button>
+        </div>
+
+        {vue === 'apprendre' && <Apprentissage cycle={cycle.code} />}
+
+        {vue === 'publications' && (
+          <>
         {canPublish && !composing && (
           <button className="cy-new" onClick={() => setComposing(true)}>
             ✏️ Nouvelle publication
@@ -323,6 +366,9 @@ export default function Cycle() {
             </article>
           ))}
         </div>
+          </>
+        )}
+
       </main>
     </div>
   )

@@ -312,3 +312,63 @@
     display: block;
   }
 }
+
+.cy-cycles {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cy-cycles::-webkit-scrollbar {
+  display: none;
+}
+
+.cy-cycle {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid rgba(11, 42, 138, 0.2);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--blue-800);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cy-cycle.is-active {
+  border-color: transparent;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: var(--blue-900);
+}
+
+.cy-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 20px;
+  padding: 5px;
+  border-radius: 16px;
+  background: rgba(11, 42, 138, 0.08);
+}
+
+.cy-switch-btn {
+  min-height: 46px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--blue-800);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cy-switch-btn.is-active {
+  background: linear-gradient(135deg, var(--blue-800), var(--blue-600));
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(11, 42, 138, 0.3);
+}
