@@ -17,6 +17,7 @@ export interface Livre {
   auteurs: string;
   couverture: string | null;
   lien: string;
+  source?: string;
 }
 
 export interface Illustration {
@@ -25,6 +26,17 @@ export interface Illustration {
   miniature: string;
   lien: string;
   auteur: string;
+}
+
+export interface PageVideos {
+  videos: Video[];
+  suivant: string | null;
+}
+
+export interface Sujet {
+  cle: string;
+  label: string;
+  requete: string;
 }
 
 export interface Programme {
@@ -59,6 +71,59 @@ const PROGRAMMES: Record<string, Programme[]> = {
     { titre: 'Cours de physique-chimie', niveau: 'Seconde', requete: 'cours de physique chimie seconde' },
   ],
 };
+
+const SUJETS: Record<string, Sujet[]> = {
+  PRESCOLAIRE: [
+    { cle: 'tout', label: 'Tout', requete: 'apprentissage maternelle enfants' },
+    { cle: 'alphabet', label: 'Alphabet', requete: "apprendre l'alphabet maternelle" },
+    { cle: 'chiffres', label: 'Chiffres', requete: 'apprendre les chiffres maternelle' },
+    { cle: 'comptines', label: 'Comptines', requete: 'comptines maternelle enfants' },
+    { cle: 'couleurs', label: 'Couleurs et formes', requete: 'apprendre les couleurs et les formes maternelle' },
+  ],
+  PRIMAIRE: [
+    { cle: 'tout', label: 'Tout', requete: 'cours école primaire CP CE1 CE2 CM1 CM2' },
+    { cle: 'maths', label: 'Maths', requete: 'cours de mathématiques primaire' },
+    { cle: 'francais', label: 'Français', requete: 'cours de français primaire' },
+    { cle: 'sciences', label: 'Sciences', requete: 'cours de sciences primaire' },
+    { cle: 'histoire', label: 'Histoire-géo', requete: 'cours histoire géographie primaire' },
+  ],
+  COLLEGE: [
+    { cle: 'tout', label: 'Tout', requete: 'cours collège 6ème 5ème 4ème 3ème' },
+    { cle: 'maths', label: 'Maths', requete: 'cours de maths collège' },
+    { cle: 'francais', label: 'Français', requete: 'cours de français collège' },
+    { cle: 'sciences', label: 'Sciences', requete: 'cours de physique chimie SVT collège' },
+    { cle: 'histoire', label: 'Histoire-géo', requete: 'cours histoire géographie collège' },
+    { cle: 'anglais', label: 'Anglais', requete: 'cours anglais collège' },
+  ],
+  LYCEE: [
+    { cle: 'tout', label: 'Tout', requete: 'cours lycée seconde première terminale' },
+    { cle: 'maths', label: 'Maths', requete: 'cours de maths lycée' },
+    { cle: 'physique', label: 'Physique-chimie', requete: 'cours de physique chimie lycée' },
+    { cle: 'svt', label: 'SVT', requete: 'cours de SVT lycée' },
+    { cle: 'francais', label: 'Français', requete: 'cours de français lycée' },
+    { cle: 'histoire', label: 'Histoire-géo', requete: 'cours histoire géographie lycée' },
+    { cle: 'philosophie', label: 'Philosophie', requete: 'cours de philosophie terminale' },
+    { cle: 'anglais', label: 'Anglais', requete: 'cours anglais lycée' },
+  ],
+};
+
+export const EXAMENS = ['BAC', 'BEPC'] as const;
+export const TYPES_EXAMEN = ['tout', 'videos', 'documents'] as const;
+
+const MATIERES_EXAMEN: Record<string, string> = {
+  maths: 'mathématiques',
+  physique: 'physique chimie',
+  svt: 'SVT',
+  francais: 'français',
+  philosophie: 'philosophie',
+  histoire: 'histoire géographie',
+  anglais: 'anglais',
+};
+
+export interface PageDocuments {
+  documents: Livre[];
+  suivant: string | null;
+}
 
 export interface Erreurs {
   videos?: string;
@@ -130,10 +195,10 @@ export class ApprentissageService {
     return 'Source momentanément indisponible. Réessayez plus tard.';
   }
 
-  private async chercherVideos(requete: string, limite: number): Promise<Video[]> {
+  private async chercherPage(requete: string, limite: number, page?: string): Promise<PageVideos> {
     const cle = process.env.YOUTUBE_API_KEY;
     if (!cle) throw new Error('CLE_MANQUANTE');
-    return this.avecCache(`v|${limite}|${requete.toLowerCase()}`, async () => {
+    return this.avecCache(`v|${limite}|${page ?? ''}|${requete.toLowerCase()}`, async () => {
       const params = new URLSearchParams({
         part: 'snippet',
         type: 'video',
@@ -144,7 +209,9 @@ export class ApprentissageService {
         videoEmbeddable: 'true',
         relevanceLanguage: 'fr',
       });
+      if (page) params.set('pageToken', page);
       const data = (await this.json(`https://www.googleapis.com/youtube/v3/search?${params}`)) as {
+        nextPageToken?: string;
         items?: {
           id?: { videoId?: string };
           snippet?: { title?: string; channelTitle?: string; thumbnails?: { medium?: { url?: string }; default?: { url?: string } } };
@@ -162,15 +229,20 @@ export class ApprentissageService {
             item.snippet.thumbnails?.medium?.url ?? item.snippet.thumbnails?.default?.url ?? `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
         });
       }
-      return videos;
+      return { videos, suivant: data.nextPageToken ?? null };
     });
   }
 
-  private async chercherLivres(requete: string, limite: number): Promise<Livre[]> {
-    return this.avecCache(`l|${limite}|${requete.toLowerCase()}`, async () => {
+  private async chercherVideos(requete: string, limite: number): Promise<Video[]> {
+    return (await this.chercherPage(requete, limite)).videos;
+  }
+
+  private async chercherLivres(requete: string, limite: number, debut = 0): Promise<Livre[]> {
+    return this.avecCache(`l|${limite}|${debut}|${requete.toLowerCase()}`, async () => {
       const params = new URLSearchParams({
         q: requete,
         maxResults: String(limite),
+        startIndex: String(debut),
         printType: 'books',
         langRestrict: 'fr',
       });
@@ -197,6 +269,7 @@ export class ApprentissageService {
           auteurs: (info.authors ?? []).join(', '),
           couverture: https(info.imageLinks?.thumbnail ?? info.imageLinks?.smallThumbnail),
           lien,
+          source: 'Google Livres',
         });
       }
       return livres;
@@ -269,6 +342,36 @@ export class ApprentissageService {
     return autres[0] ? { ...autres[0], source: 'Autre' } : null;
   }
 
+  sujets(cycle: string) {
+    return (SUJETS[cycle] ?? []).map(({ cle, label }) => ({ cle, label }));
+  }
+
+  async flux(cycle: string, sujet: string | undefined, page?: string) {
+    const liste = SUJETS[cycle] ?? [];
+    const choisi = liste.find((x) => x.cle === sujet) ?? liste[0];
+    if (!choisi) return { videos: [] as Video[], suivant: null as string | null, sujet: sujet ?? 'tout' };
+    try {
+      const resultat = await this.chercherPage(choisi.requete, 12, page);
+      return { ...resultat, sujet: choisi.cle };
+    } catch (e) {
+      return { videos: [] as Video[], suivant: null as string | null, sujet: choisi.cle, erreur: this.messageErreur(e, 'videos') };
+    }
+  }
+
+  async similaires(titre: string, exclure: string | undefined, page?: string) {
+    const requete = titre
+      .replace(/[|#()"“”«»[\]]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80);
+    try {
+      const resultat = await this.chercherPage(requete, 12, page);
+      return { videos: resultat.videos.filter((v) => v.id !== exclure), suivant: resultat.suivant };
+    } catch (e) {
+      return { videos: [] as Video[], suivant: null as string | null, erreur: this.messageErreur(e, 'videos') };
+    }
+  }
+
   async cours(cycle: string) {
     const programme = PROGRAMMES[cycle] ?? [];
     let erreur: string | undefined;
@@ -285,7 +388,88 @@ export class ApprentissageService {
     return { cours, ...(erreur ? { erreur } : {}) };
   }
 
-  async recherche(q: string, type: string) {
+  private async chercherArchives(requete: string, limite: number, page: number): Promise<Livre[]> {
+    return this.avecCache(`a|${limite}|${page}|${requete.toLowerCase()}`, async () => {
+      const params = new URLSearchParams({
+        q: `(${requete}) AND mediatype:texts AND language:(fre OR french OR fra)`,
+        rows: String(limite),
+        page: String(page),
+        output: 'json',
+      });
+      for (const champ of ['identifier', 'title', 'creator']) params.append('fl[]', champ);
+      const data = (await this.json(`https://archive.org/advancedsearch.php?${params}`)) as {
+        response?: { docs?: { identifier?: string; title?: string | string[]; creator?: string | string[] }[] };
+      };
+      const texte = (v: string | string[] | undefined) => (Array.isArray(v) ? v.join(', ') : (v ?? ''));
+      const documents: Livre[] = [];
+      for (const doc of data.response?.docs ?? []) {
+        const id = doc.identifier;
+        const titre = texte(doc.title).trim();
+        if (!id || !titre || !/^[A-Za-z0-9._-]+$/.test(id)) continue;
+        documents.push({
+          id: `ia-${id}`,
+          titre,
+          auteurs: texte(doc.creator),
+          couverture: `https://archive.org/services/img/${id}`,
+          lien: `https://archive.org/details/${id}`,
+          source: 'Internet Archive',
+        });
+      }
+      return documents;
+    });
+  }
+
+  private async chercherDocuments(requete: string, limite: number, numero: number): Promise<PageDocuments> {
+    const [livres, archives] = await Promise.allSettled([
+      this.chercherLivres(requete, limite, numero * limite),
+      this.chercherArchives(requete, limite, numero + 1),
+    ]);
+    if (livres.status === 'rejected' && archives.status === 'rejected') throw livres.reason;
+    const a = livres.status === 'fulfilled' ? livres.value : [];
+    const b = archives.status === 'fulfilled' ? archives.value : [];
+    const documents: Livre[] = [];
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if (a[i]) documents.push(a[i]);
+      if (b[i]) documents.push(b[i]);
+    }
+    const encore = (a.length >= limite || b.length >= limite) && numero < 4;
+    return { documents, suivant: encore ? String(numero + 1) : null };
+  }
+
+  async examens(examen: string, matiere: string | undefined, annee: string | undefined, type: string, page?: string) {
+    const label = matiere ? MATIERES_EXAMEN[matiere] : undefined;
+    const reperes = [label, annee].filter(Boolean).join(' ');
+    const requeteVideos = `${examen} Congo Brazzaville ${reperes} sujet corrigé`.replace(/\s+/g, ' ').trim();
+    const requeteDocuments = `annales ${examen} ${reperes} corrigés`.replace(/\s+/g, ' ').trim();
+    const numero = page && /^\d+$/.test(page) ? Number(page) : 0;
+    const unique = type !== 'tout';
+    const [videos, documents] = await Promise.allSettled([
+      type === 'tout' || type === 'videos'
+        ? this.chercherPage(requeteVideos, unique ? 12 : 4, type === 'videos' ? page : undefined)
+        : Promise.resolve({ videos: [], suivant: null } as PageVideos),
+      type === 'tout'
+        ? this.chercherDocuments(requeteDocuments, 3, 0)
+        : type === 'documents'
+          ? this.chercherDocuments(requeteDocuments, 10, numero)
+          : Promise.resolve({ documents: [], suivant: null } as PageDocuments),
+    ]);
+    const erreurs: { videos?: string; documents?: string } = {};
+    if (videos.status === 'rejected') erreurs.videos = this.messageErreur(videos.reason, 'videos');
+    if (documents.status === 'rejected') erreurs.documents = this.messageErreur(documents.reason, 'livres');
+    return {
+      videos: videos.status === 'fulfilled' ? videos.value.videos : [],
+      suiviVideos: videos.status === 'fulfilled' ? videos.value.suivant : null,
+      documents: documents.status === 'fulfilled' ? documents.value.documents : [],
+      suiviDocuments: documents.status === 'fulfilled' ? documents.value.suivant : null,
+      erreurs,
+    };
+  }
+
+  matieresExamen() {
+    return Object.keys(MATIERES_EXAMEN);
+  }
+
+  async recherche(q: string, type: string, page?: string) {
     const unique = type !== 'tout';
     const demande = {
       videos: type === 'tout' || type === 'videos',
@@ -293,7 +477,7 @@ export class ApprentissageService {
       images: type === 'tout' || type === 'images',
     };
     const [videos, livres, images] = await Promise.allSettled([
-      demande.videos ? this.chercherVideos(q, unique ? 12 : 4) : Promise.resolve([] as Video[]),
+      demande.videos ? this.chercherPage(q, unique ? 12 : 4, unique ? page : undefined) : Promise.resolve({ videos: [], suivant: null } as PageVideos),
       demande.livres ? this.chercherLivres(q, unique ? 16 : 4) : Promise.resolve([] as Livre[]),
       demande.images ? this.chercherImages(q, unique ? 18 : 6) : Promise.resolve([] as Illustration[]),
     ]);
@@ -302,7 +486,8 @@ export class ApprentissageService {
     if (livres.status === 'rejected') erreurs.livres = this.messageErreur(livres.reason, 'livres');
     if (images.status === 'rejected') erreurs.images = this.messageErreur(images.reason, 'images');
     return {
-      videos: videos.status === 'fulfilled' ? videos.value : [],
+      videos: videos.status === 'fulfilled' ? videos.value.videos : [],
+      suivant: videos.status === 'fulfilled' ? videos.value.suivant : null,
       livres: livres.status === 'fulfilled' ? livres.value : [],
       images: images.status === 'fulfilled' ? images.value : [],
       erreurs,

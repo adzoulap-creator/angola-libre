@@ -1,25 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import api from '../api/client'
+import { BookCard, FluxVideos, VideoCard, type Livre, type PageVideos, type Video } from './ApprentissageParts'
+import Examens from './Examens'
 import type { CycleCode } from '../cycles'
 import './Apprentissage.css'
 
 type Onglet = 'tout' | 'livres' | 'images' | 'videos'
-
-interface Video {
-  id: string
-  titre: string
-  chaine: string
-  vignette: string
-  source?: 'EAD' | 'Autre'
-}
-
-interface Livre {
-  id: string
-  titre: string
-  auteurs: string
-  couverture: string | null
-  lien: string
-}
 
 interface Illustration {
   id: string
@@ -33,6 +19,11 @@ interface Cours {
   titre: string
   niveau: string
   video: Video | null
+}
+
+interface Sujet {
+  cle: string
+  label: string
 }
 
 interface Resultats {
@@ -49,44 +40,15 @@ const onglets: { key: Onglet; label: string }[] = [
   { key: 'videos', label: 'Vidéos' },
 ]
 
-function PlayIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor" />
-    </svg>
+function Similaires({ video, onOpen }: { video: Video; onOpen: (v: Video) => void }) {
+  const charger = useCallback(
+    (page?: string) =>
+      api
+        .get<PageVideos>('/apprentissage/similaires', { params: { titre: video.titre, exclure: video.id, page } })
+        .then((r) => r.data),
+    [video.id, video.titre],
   )
-}
-
-function VideoCard({ video, badge, titre, onOpen }: { video: Video; badge?: string; titre?: string; onOpen: (v: Video) => void }) {
-  return (
-    <button type="button" className="ap-video" onClick={() => onOpen(video)}>
-      <span className="ap-thumb">
-        <img src={video.vignette} alt="" loading="lazy" />
-        <span className="ap-play">
-          <PlayIcon />
-        </span>
-        {badge && <span className="ap-level">{badge}</span>}
-        {video.source === 'EAD' && <span className="ap-ead">École à domicile</span>}
-      </span>
-      <span className="ap-video-title">{titre ?? video.titre}</span>
-      <span className="ap-video-meta">{titre ? video.titre : video.chaine}</span>
-    </button>
-  )
-}
-
-function BookCard({ livre }: { livre: Livre }) {
-  return (
-    <a className="ap-book" href={livre.lien} target="_blank" rel="noopener noreferrer">
-      <span className="ap-cover">
-        {livre.couverture ? <img src={livre.couverture} alt="" loading="lazy" /> : <span className="ap-nocover">📖</span>}
-      </span>
-      <span className="ap-book-text">
-        <b>{livre.titre}</b>
-        {livre.auteurs && <small>{livre.auteurs}</small>}
-        <em>Consulter ↗</em>
-      </span>
-    </a>
-  )
+  return <FluxVideos key={video.id} charger={charger} onOpen={onOpen} />
 }
 
 export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
@@ -100,7 +62,12 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
   const [erreur, setErreur] = useState('')
   const [lecteur, setLecteur] = useState<Video | null>(null)
   const [photo, setPhoto] = useState<Illustration | null>(null)
+  const [sujets, setSujets] = useState<Sujet[]>([{ cle: 'tout', label: 'Tout' }])
+  const [sujet, setSujet] = useState('tout')
   const memo = useRef(new Map<string, Resultats>())
+  const boite = useRef<HTMLDivElement>(null)
+  const [mode, setMode] = useState<'cours' | 'examens'>('cours')
+  const examen = cycle === 'LYCEE' ? 'BAC' : cycle === 'COLLEGE' ? 'BEPC' : null
 
   useEffect(() => {
     let actif = true
@@ -111,7 +78,6 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
       .then(({ data }) => {
         if (!actif) return
         setCours(data.cours)
-        setCoursErreur(data.erreur ?? '')
       })
       .catch(() => {
         if (!actif) return
@@ -124,9 +90,53 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
   }, [cycle])
 
   useEffect(() => {
+    setMode('cours')
+  }, [cycle])
+
+  useEffect(() => {
+    let actif = true
+    setSujet('tout')
+    setSujets([{ cle: 'tout', label: 'Tout' }])
+    api
+      .get<Sujet[]>('/apprentissage/sujets', { params: { cycle } })
+      .then(({ data }) => {
+        if (actif && data.length) setSujets(data)
+      })
+      .catch(() => undefined)
+    return () => {
+      actif = false
+    }
+  }, [cycle])
+
+  const chargerFlux = useCallback(
+    (page?: string) =>
+      api.get<PageVideos>('/apprentissage/flux', { params: { cycle, sujet, page } }).then((r) => r.data),
+    [cycle, sujet],
+  )
+
+  const chargerRecherche = useCallback(
+    (page?: string) =>
+      api
+        .get<Resultats & { suivant: string | null }>('/apprentissage/recherche', { params: { q: requete, type: 'videos', page } })
+        .then((r) => ({ videos: r.data.videos, suivant: r.data.suivant, erreur: r.data.erreurs.videos })),
+    [requete],
+  )
+
+  const ouvrir = useCallback((v: Video) => {
+    setLecteur(v)
+    boite.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
+  useEffect(() => {
     if (!requete) {
       setResultats(null)
       setErreur('')
+      return
+    }
+    if (onglet === 'videos') {
+      setResultats(null)
+      setErreur('')
+      setChargement(false)
       return
     }
     const cle = `${onglet}|${requete}`
@@ -197,7 +207,7 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
   const sectionVideos = (liste: Video[]) => (
     <div className="ap-grid ap-grid-videos">
       {liste.map((v) => (
-        <VideoCard key={v.id} video={v} onOpen={setLecteur} />
+        <VideoCard key={v.id} video={v} onOpen={ouvrir} />
       ))}
     </div>
   )
@@ -228,6 +238,33 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
         <p>Cours en vidéo, livres et images, où que vous soyez.</p>
       </div>
 
+      {examen && (
+        <div className="ap-mode" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'cours'}
+            className={`ap-mode-btn${mode === 'cours' ? ' is-active' : ''}`}
+            onClick={() => setMode('cours')}
+          >
+            📘 Cours
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'examens'}
+            className={`ap-mode-btn${mode === 'examens' ? ' is-active' : ''}`}
+            onClick={() => setMode('examens')}
+          >
+            🎓 Examens {examen}
+          </button>
+        </div>
+      )}
+
+      {mode === 'examens' && examen ? (
+        <Examens examen={examen} onOpen={ouvrir} />
+      ) : (
+        <>
       <form className="ap-search" role="search" onSubmit={lancer}>
         <svg viewBox="0 0 24 24" aria-hidden="true" className="ap-search-icon">
           <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -307,36 +344,61 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
             </>
           )}
 
-          {!chargement && resultats && onglet === 'videos' && sectionVideos(resultats.videos)}
+          {onglet === 'videos' && <FluxVideos key={`recherche|${requete}`} charger={chargerRecherche} onOpen={ouvrir} />}
           {!chargement && resultats && onglet === 'livres' && sectionLivres(resultats.livres)}
           {!chargement && resultats && onglet === 'images' && sectionImages(resultats.images)}
         </>
       ) : (
-        <div className="ap-block">
-          <div className="ap-block-head">
-            <h2>Cours en vidéo</h2>
+        <>
+          <div className="ap-block">
+            <div className="ap-block-head">
+              <h2>À la une</h2>
+            </div>
+            {coursErreur && <div className="ap-error">{coursErreur}</div>}
+            {cours === null && <p className="ap-state">Chargement des cours...</p>}
+            <div className="ap-grid ap-grid-videos">
+              {cours
+                ?.filter((c) => c.video)
+                .map((c) => (
+                  <VideoCard
+                    key={`${c.titre}-${c.niveau}`}
+                    video={c.video as Video}
+                    badge={c.niveau}
+                    titre={`${c.titre} · ${c.niveau}`}
+                    onOpen={ouvrir}
+                  />
+                ))}
+            </div>
           </div>
-          {coursErreur && <div className="ap-error">{coursErreur}</div>}
-          {cours === null && <p className="ap-state">Chargement des cours...</p>}
-          <div className="ap-grid ap-grid-videos">
-            {cours
-              ?.filter((c) => c.video)
-              .map((c) => (
-                <VideoCard
-                  key={`${c.titre}-${c.niveau}`}
-                  video={c.video as Video}
-                  badge={c.niveau}
-                  titre={`${c.titre} · ${c.niveau}`}
-                  onOpen={setLecteur}
-                />
+
+          <div className="ap-block">
+            <div className="ap-block-head">
+              <h2>Toutes les vidéos</h2>
+            </div>
+            <div className="ap-chips" role="tablist" aria-label="Matières">
+              {sujets.map((x) => (
+                <button
+                  key={x.cle}
+                  type="button"
+                  role="tab"
+                  aria-selected={sujet === x.cle}
+                  className={`ap-chip${sujet === x.cle ? ' is-active' : ''}`}
+                  onClick={() => setSujet(x.cle)}
+                >
+                  {x.label}
+                </button>
               ))}
+            </div>
+            <FluxVideos key={`${cycle}|${sujet}`} charger={chargerFlux} onOpen={ouvrir} />
           </div>
-        </div>
+        </>
+      )}
+        </>
       )}
 
       {lecteur && (
         <div className="ap-modal" role="dialog" aria-modal="true" aria-label={lecteur.titre} onClick={() => setLecteur(null)}>
-          <div className="ap-modal-box" onClick={(e) => e.stopPropagation()}>
+          <div className="ap-modal-box" ref={boite} onClick={(e) => e.stopPropagation()}>
             <button type="button" className="ap-modal-close" onClick={() => setLecteur(null)} aria-label="Fermer">
               ✕
             </button>
@@ -354,6 +416,10 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
               <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(lecteur.id)}`} target="_blank" rel="noopener noreferrer">
                 Problème de lecture ? Ouvrir sur YouTube ↗
               </a>
+            </div>
+            <div className="ap-similar">
+              <h3>Vidéos similaires</h3>
+              <Similaires video={lecteur} onOpen={ouvrir} />
             </div>
           </div>
         </div>
