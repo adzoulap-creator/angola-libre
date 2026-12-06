@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import api from '../api/client'
 import { BookCard, FluxListe, FluxVideos, VideoCard, type Livre, type PageVideos, type Video } from './ApprentissageParts'
 
@@ -13,28 +13,6 @@ interface ReponseExamens {
   erreurs: { videos?: string; documents?: string }
 }
 
-const MATIERES: Record<Examen, { cle: string; label: string }[]> = {
-  BAC: [
-    { cle: '', label: 'Toutes' },
-    { cle: 'maths', label: 'Maths' },
-    { cle: 'physique', label: 'Physique-chimie' },
-    { cle: 'svt', label: 'SVT' },
-    { cle: 'francais', label: 'Français' },
-    { cle: 'philosophie', label: 'Philosophie' },
-    { cle: 'histoire', label: 'Histoire-géo' },
-    { cle: 'anglais', label: 'Anglais' },
-  ],
-  BEPC: [
-    { cle: '', label: 'Toutes' },
-    { cle: 'maths', label: 'Maths' },
-    { cle: 'francais', label: 'Français' },
-    { cle: 'physique', label: 'Physique-chimie' },
-    { cle: 'svt', label: 'SVT' },
-    { cle: 'histoire', label: 'Histoire-géo' },
-    { cle: 'anglais', label: 'Anglais' },
-  ],
-}
-
 const onglets: { key: Onglet; label: string }[] = [
   { key: 'tout', label: 'Tout' },
   { key: 'videos', label: 'Vidéos' },
@@ -42,7 +20,8 @@ const onglets: { key: Onglet; label: string }[] = [
 ]
 
 export default function Examens({ examen, onOpen }: { examen: Examen; onOpen: (v: Video) => void }) {
-  const [matiere, setMatiere] = useState('')
+  const [saisie, setSaisie] = useState('')
+  const [recherche, setRecherche] = useState('')
   const [annee, setAnnee] = useState('')
   const [onglet, setOnglet] = useState<Onglet>('tout')
   const [apercu, setApercu] = useState<ReponseExamens | null>(null)
@@ -53,7 +32,8 @@ export default function Examens({ examen, onOpen }: { examen: Examen; onOpen: (v
   const annees = Array.from({ length: anneeCourante - 1999 }, (_, i) => String(anneeCourante - i))
 
   useEffect(() => {
-    setMatiere('')
+    setSaisie('')
+    setRecherche('')
     setAnnee('')
     setOnglet('tout')
   }, [examen])
@@ -66,7 +46,7 @@ export default function Examens({ examen, onOpen }: { examen: Examen; onOpen: (v
     setApercu(null)
     api
       .get<ReponseExamens>('/apprentissage/examens', {
-        params: { examen, matiere: matiere || undefined, annee: annee || undefined, type: 'tout' },
+        params: { examen, q: recherche || undefined, annee: annee || undefined, type: 'tout' },
       })
       .then(({ data }) => {
         if (actif) setApercu(data)
@@ -80,30 +60,40 @@ export default function Examens({ examen, onOpen }: { examen: Examen; onOpen: (v
     return () => {
       actif = false
     }
-  }, [examen, matiere, annee, onglet])
+  }, [examen, recherche, annee, onglet])
 
   const chargerVideos = useCallback(
     (page?: string) =>
       api
         .get<ReponseExamens>('/apprentissage/examens', {
-          params: { examen, matiere: matiere || undefined, annee: annee || undefined, type: 'videos', page },
+          params: { examen, q: recherche || undefined, annee: annee || undefined, type: 'videos', page },
         })
         .then(({ data }): PageVideos => ({ videos: data.videos, suivant: data.suiviVideos, erreur: data.erreurs.videos })),
-    [examen, matiere, annee],
+    [examen, recherche, annee],
   )
 
   const chargerDocuments = useCallback(
     (page?: string) =>
       api
         .get<ReponseExamens>('/apprentissage/examens', {
-          params: { examen, matiere: matiere || undefined, annee: annee || undefined, type: 'documents', page },
+          params: { examen, q: recherche || undefined, annee: annee || undefined, type: 'documents', page },
         })
         .then(({ data }) => ({ items: data.documents, suivant: data.suiviDocuments, erreur: data.erreurs.documents })),
-    [examen, matiere, annee],
+    [examen, recherche, annee],
   )
 
-  const titre = [examen, MATIERES[examen].find((m) => m.cle === matiere && m.cle)?.label, annee].filter(Boolean).join(' · ')
-  const clefFiltre = `${examen}|${matiere}|${annee}`
+  const titre = [examen, recherche, annee].filter(Boolean).join(' · ')
+  const clefFiltre = `${examen}|${recherche}|${annee}`
+
+  const lancer = (e: FormEvent) => {
+    e.preventDefault()
+    setRecherche(saisie.trim())
+  }
+
+  const effacer = () => {
+    setSaisie('')
+    setRecherche('')
+  }
   const erreurs = apercu ? Object.values(apercu.erreurs).filter(Boolean) : []
   const vide = apercu && !apercu.videos.length && !apercu.documents.length
 
@@ -114,20 +104,28 @@ export default function Examens({ examen, onOpen }: { examen: Examen; onOpen: (v
         <p>Sujets, corrigés et annales trouvés sur Internet. Les sujets officiels du Congo seront ajoutés par l'administration.</p>
       </div>
 
-      <div className="ap-chips" role="tablist" aria-label="Matières">
-        {MATIERES[examen].map((m) => (
-          <button
-            key={m.cle || 'toutes'}
-            type="button"
-            role="tab"
-            aria-selected={matiere === m.cle}
-            className={`ap-chip${matiere === m.cle ? ' is-active' : ''}`}
-            onClick={() => setMatiere(m.cle)}
-          >
-            {m.label}
+      <form className="ap-search" role="search" onSubmit={lancer}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="ap-search-icon">
+          <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="m16 16 4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        <input
+          type="search"
+          value={saisie}
+          onChange={(e) => setSaisie(e.target.value)}
+          placeholder="Maths, philo, anglais..."
+          maxLength={60}
+          aria-label="Rechercher une matière ou un sujet"
+        />
+        {saisie && (
+          <button type="button" className="ap-clear" onClick={effacer} aria-label="Effacer la recherche">
+            ✕
           </button>
-        ))}
-      </div>
+        )}
+        <button type="submit" className="ap-go">
+          Rechercher
+        </button>
+      </form>
 
       <label className="ex-annee">
         <span>Année</span>
@@ -164,7 +162,7 @@ export default function Examens({ examen, onOpen }: { examen: Examen; onOpen: (v
           {erreur && <div className="ap-error">{erreur}</div>}
           {!chargement && erreurs.map((m) => <div className="ap-error" key={m}>{m}</div>)}
           {!chargement && vide && erreurs.length === 0 && (
-            <div className="ap-empty">Aucun résultat pour cette recherche. Essayez une autre matière ou une autre année.</div>
+            <div className="ap-empty">Aucun résultat pour cette recherche. Essayez d'autres mots ou une autre année.</div>
           )}
           {!chargement && apercu && apercu.videos.length > 0 && (
             <div className="ap-block">
@@ -203,7 +201,7 @@ export default function Examens({ examen, onOpen }: { examen: Examen; onOpen: (v
           charger={chargerDocuments}
           carte={(d) => <BookCard key={d.id} livre={d} />}
           grille="ap-grid-books"
-          vide="Aucun document trouvé. Essayez une autre matière ou une autre année."
+          vide="Aucun document trouvé. Essayez d'autres mots ou une autre année."
           attente="Chargement des documents..."
         />
       )}

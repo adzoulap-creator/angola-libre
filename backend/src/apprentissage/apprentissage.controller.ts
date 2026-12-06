@@ -52,7 +52,7 @@ export class ApprentissageController {
   @Get('examens')
   examens(
     @Query('examen') examen?: string,
-    @Query('matiere') matiere?: string,
+    @Query('q') q?: string,
     @Query('annee') annee?: string,
     @Query('type') type?: string,
     @Query('page') page?: string,
@@ -64,13 +64,14 @@ export class ApprentissageController {
     if (!(TYPES_EXAMEN as readonly string[]).includes(choix)) {
       throw new BadRequestException('Type inconnu');
     }
-    if (matiere && !this.apprentissage.matieresExamen().includes(matiere)) {
-      throw new BadRequestException('Matière inconnue');
+    const terme = (q ?? '').trim();
+    if (terme.length > 60) {
+      throw new BadRequestException('Recherche trop longue');
     }
     if (annee && !/^(19|20)\d{2}$/.test(annee)) {
       throw new BadRequestException('Année invalide');
     }
-    return this.apprentissage.examens(examen, matiere || undefined, annee || undefined, choix, this.jeton(page));
+    return this.apprentissage.examens(examen, terme || undefined, annee || undefined, choix, this.jeton(page));
   }
 
   private jeton(page?: string) {

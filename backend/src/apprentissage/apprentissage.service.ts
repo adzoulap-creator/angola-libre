@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 export const CYCLES_APPRENTISSAGE = ['PRESCOLAIRE', 'PRIMAIRE', 'COLLEGE', 'LYCEE'] as const;
 export const TYPES_RECHERCHE = ['tout', 'livres', 'images', 'videos'] as const;
@@ -110,16 +110,6 @@ const SUJETS: Record<string, Sujet[]> = {
 export const EXAMENS = ['BAC', 'BEPC'] as const;
 export const TYPES_EXAMEN = ['tout', 'videos', 'documents'] as const;
 
-const MATIERES_EXAMEN: Record<string, string> = {
-  maths: 'mathématiques',
-  physique: 'physique chimie',
-  svt: 'SVT',
-  francais: 'français',
-  philosophie: 'philosophie',
-  histoire: 'histoire géographie',
-  anglais: 'anglais',
-};
-
 export interface PageDocuments {
   documents: Livre[];
   suivant: string | null;
@@ -155,6 +145,7 @@ function https(url: string | undefined | null) {
 
 @Injectable()
 export class ApprentissageService {
+  private journal = new Logger('Apprentissage');
   private memoire = new Map<string, { expire: number; valeur: unknown }>();
 
   private async avecCache<T>(cle: string, charger: () => Promise<T>): Promise<T> {
@@ -175,6 +166,8 @@ export class ApprentissageService {
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {
+      const adresse = new URL(url);
+      this.journal.warn(`${adresse.host}${adresse.pathname} -> HTTP ${res.status}`);
       const erreur = new Error(`HTTP ${res.status}`) as Error & { statut: number };
       erreur.statut = res.status;
       throw erreur;
@@ -246,7 +239,20 @@ export class ApprentissageService {
         printType: 'books',
         langRestrict: 'fr',
       });
-      const data = (await this.json(`https://www.googleapis.com/books/v1/volumes?${params}`)) as {
+      const adresse = (cle?: string) => {
+        const p = new URLSearchParams(params);
+        if (cle) p.set('key', cle);
+        return `https://www.googleapis.com/books/v1/volumes?${p}`;
+      };
+      const cle = process.env.YOUTUBE_API_KEY;
+      let brut: unknown;
+      try {
+        brut = await this.json(adresse(cle));
+      } catch (e) {
+        if (cle && (e as { statut?: number }).statut === 403) brut = await this.json(adresse());
+        else throw e;
+      }
+      const data = brut as {
         items?: {
           id?: string;
           volumeInfo?: {
@@ -391,7 +397,7 @@ export class ApprentissageService {
   private async chercherArchives(requete: string, limite: number, page: number): Promise<Livre[]> {
     return this.avecCache(`a|${limite}|${page}|${requete.toLowerCase()}`, async () => {
       const params = new URLSearchParams({
-        q: `(${requete}) AND mediatype:texts AND language:(fre OR french OR fra)`,
+        q: `(${requete}) AND mediatype:texts`,
         rows: String(limite),
         page: String(page),
         output: 'json',
@@ -419,14 +425,22 @@ export class ApprentissageService {
     });
   }
 
-  private async chercherDocuments(requete: string, limite: number, numero: number): Promise<PageDocuments> {
+  private async chercherDocuments(
+    requeteLivres: string,
+    requeteArchives: string,
+    limite: number,
+    numero: number,
+  ): Promise<PageDocuments> {
     const [livres, archives] = await Promise.allSettled([
-      this.chercherLivres(requete, limite, numero * limite),
-      this.chercherArchives(requete, limite, numero + 1),
+      this.chercherLivres(requeteLivres, limite, numero * limite),
+      this.chercherArchives(requeteArchives, limite, numero + 1),
     ]);
-    if (livres.status === 'rejected' && archives.status === 'rejected') throw livres.reason;
     const a = livres.status === 'fulfilled' ? livres.value : [];
     const b = archives.status === 'fulfilled' ? archives.value : [];
+    if (a.length + b.length === 0) {
+      if (livres.status === 'rejected') throw livres.reason;
+      if (archives.status === 'rejected') throw archives.reason;
+    }
     const documents: Livre[] = [];
     for (let i = 0; i < Math.max(a.length, b.length); i++) {
       if (a[i]) documents.push(a[i]);
@@ -436,11 +450,19 @@ export class ApprentissageService {
     return { documents, suivant: encore ? String(numero + 1) : null };
   }
 
-  async examens(examen: string, matiere: string | undefined, annee: string | undefined, type: string, page?: string) {
-    const label = matiere ? MATIERES_EXAMEN[matiere] : undefined;
-    const reperes = [label, annee].filter(Boolean).join(' ');
+  async examens(examen: string, q: string | undefined, annee: string | undefined, type: string, page?: string) {
+    const mots = (q ?? '')
+      .replace(/[^\p{L}\p{N} '-]/gu, ' ')
+      .split(/\s+/)
+      .filter((m) => m.length > 0)
+      .slice(0, 6);
+    const libre = mots.join(' ');
+    const reperes = [libre, annee].filter(Boolean).join(' ');
     const requeteVideos = `${examen} Congo Brazzaville ${reperes} sujet corrigé`.replace(/\s+/g, ' ').trim();
-    const requeteDocuments = `annales ${examen} ${reperes} corrigés`.replace(/\s+/g, ' ').trim();
+    const requeteLivres = `annales ${examen} ${reperes} corrigés`.replace(/\s+/g, ' ').trim();
+    const motsExamen = examen === 'BAC' ? '(bac OR baccalauréat OR baccalaureat)' : '(bepc OR brevet)';
+    const termesArchives = [...mots, ...(annee ? [annee] : [])].map((m) => `"${m}"`);
+    const requeteArchives = [`(annales OR sujets OR corrigés OR épreuves OR examen)`, motsExamen, ...termesArchives].join(' AND ');
     const numero = page && /^\d+$/.test(page) ? Number(page) : 0;
     const unique = type !== 'tout';
     const [videos, documents] = await Promise.allSettled([
@@ -448,9 +470,9 @@ export class ApprentissageService {
         ? this.chercherPage(requeteVideos, unique ? 12 : 4, type === 'videos' ? page : undefined)
         : Promise.resolve({ videos: [], suivant: null } as PageVideos),
       type === 'tout'
-        ? this.chercherDocuments(requeteDocuments, 3, 0)
+        ? this.chercherDocuments(requeteLivres, requeteArchives, 3, 0)
         : type === 'documents'
-          ? this.chercherDocuments(requeteDocuments, 10, numero)
+          ? this.chercherDocuments(requeteLivres, requeteArchives, 10, numero)
           : Promise.resolve({ documents: [], suivant: null } as PageDocuments),
     ]);
     const erreurs: { videos?: string; documents?: string } = {};
@@ -463,10 +485,6 @@ export class ApprentissageService {
       suiviDocuments: documents.status === 'fulfilled' ? documents.value.suivant : null,
       erreurs,
     };
-  }
-
-  matieresExamen() {
-    return Object.keys(MATIERES_EXAMEN);
   }
 
   async recherche(q: string, type: string, page?: string) {
