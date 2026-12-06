@@ -342,16 +342,17 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
             </button>
             <div className="ap-player">
               <iframe
-                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(lecteur.id)}?autoplay=1&rel=0`}
+                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(lecteur.id)}?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=fr`}
                 title={lecteur.titre}
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
               />
             </div>
             <div className="ap-modal-info">
               <b>{lecteur.titre}</b>
               <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(lecteur.id)}`} target="_blank" rel="noopener noreferrer">
-                Ouvrir sur YouTube ↗
+                Problème de lecture ? Ouvrir sur YouTube ↗
               </a>
             </div>
           </div>

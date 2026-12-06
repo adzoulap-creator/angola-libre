@@ -435,3 +435,58 @@
     transition: none;
   }
 }
+
+.ap-hero {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 22px 20px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: radial-gradient(circle at 85% 10%, rgba(251, 191, 36, 0.35), transparent 45%), linear-gradient(135deg, var(--blue-900), var(--blue-800) 55%, var(--blue-600));
+  color: #fff;
+  box-shadow: 0 16px 34px rgba(11, 42, 138, 0.32);
+}
+
+.ap-hero-kicker {
+  justify-self: start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: var(--blue-900);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ap-hero h2 {
+  margin: 4px 0 0;
+  font-size: clamp(22px, 5.5vw, 30px);
+  line-height: 1.15;
+}
+
+.ap-hero p {
+  margin: 0;
+  color: #cfe0ff;
+  font-size: 15px;
+}
+
+.ap-ead {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.ap-modal-info a[href*="youtube.com"] {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}

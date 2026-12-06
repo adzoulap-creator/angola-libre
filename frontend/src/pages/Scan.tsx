@@ -271,7 +271,7 @@ export default function Scan({ onUnlocked }: Props) {
               )}
               <input ref={fileRef} type="file" accept="image/*" onChange={importImage} hidden />
               <button type="button" className="sc-link" onClick={() => fileRef.current?.click()}>
-                🖼 Importer une image du QR code
+                🖼
               </button>
             </>
           )}
