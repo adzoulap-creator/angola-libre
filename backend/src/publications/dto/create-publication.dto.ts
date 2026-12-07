@@ -1,15 +1,15 @@
-import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 export class CreatePublicationDto {
+  @IsOptional()
   @IsString({ message: 'Titre invalide' })
-  @IsNotEmpty({ message: 'Le titre est obligatoire' })
   @MaxLength(120, { message: 'Le titre ne doit pas dépasser 120 caractères' })
-  titre: string;
+  titre?: string;
 
+  @IsOptional()
   @IsString({ message: 'Texte invalide' })
-  @IsNotEmpty({ message: 'Le texte est obligatoire' })
   @MaxLength(3000, { message: 'Le texte ne doit pas dépasser 3000 caractères' })
-  contenu: string;
+  contenu?: string;
 
   @IsOptional()
   @IsString()

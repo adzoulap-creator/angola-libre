@@ -67,10 +67,10 @@ export class PublicationsService {
     if (!user.cycle) {
       throw new BadRequestException("Votre compte n'a pas de cycle. Contactez l'administration.");
     }
-    const titre = dto.titre.trim();
-    const contenu = dto.contenu.trim();
-    if (!titre || !contenu) {
-      throw new BadRequestException('Le titre et le texte sont obligatoires');
+    const titre = (dto.titre ?? '').trim();
+    const contenu = (dto.contenu ?? '').trim();
+    if (!contenu && !dto.image) {
+      throw new BadRequestException('Écrivez un texte ou ajoutez une photo');
     }
     const created = await this.prisma.publication.create({
       data: {

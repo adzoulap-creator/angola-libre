@@ -93,6 +93,21 @@ export class AuthService {
     return this.issue(user);
   }
 
+  async choisirCycle(userId: number, cycle: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('Session expirée');
+    }
+    if (user.role !== 'ELEVE') {
+      throw new ForbiddenException('Seuls les élèves ont un cycle');
+    }
+    if (user.cycle) {
+      throw new ConflictException('Votre cycle est déjà défini. Contactez l\'administration pour le changer.');
+    }
+    const modifie = await this.prisma.user.update({ where: { id: userId }, data: { cycle: cycle as any } });
+    return this.issue(modifie);
+  }
+
   async presence(userId: number) {
     await this.prisma.user.update({ where: { id: userId }, data: { derniereActivite: new Date() } });
     return { ok: true };
