@@ -1,0 +1,264 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import api from '../api/client'
+import {
+  BookCard,
+  FluxListe,
+  FluxVideos,
+  ImageCard,
+  VideoCard,
+  type Illustration,
+  type Livre,
+  type PageVideos,
+  type Video,
+} from './ApprentissageParts'
+import type { CycleCode } from '../cycles'
+
+type Onglet = 'tout' | 'videos' | 'documents' | 'images'
+
+interface Reponse {
+  videos: Video[]
+  suiviVideos: string | null
+  documents: Livre[]
+  suiviDocuments: string | null
+  images: Illustration[]
+  suiviImages: string | null
+  erreurs: { videos?: string; documents?: string; images?: string }
+}
+
+const onglets: { key: Onglet; label: string }[] = [
+  { key: 'tout', label: 'Tout' },
+  { key: 'videos', label: 'Vidéos' },
+  { key: 'documents', label: 'Documents' },
+  { key: 'images', label: 'Images' },
+]
+
+export default function Contenu({
+  mode,
+  cycle,
+  examen,
+  onOpenVideo,
+  onRead,
+  onPhoto,
+}: {
+  mode: 'cours' | 'examen'
+  cycle: CycleCode
+  examen?: 'BAC' | 'BEPC'
+  onOpenVideo: (v: Video) => void
+  onRead: (l: Livre) => void
+  onPhoto: (i: Illustration) => void
+}) {
+  const [saisie, setSaisie] = useState('')
+  const [recherche, setRecherche] = useState('')
+  const [annee, setAnnee] = useState('')
+  const [onglet, setOnglet] = useState<Onglet>('tout')
+  const [apercu, setApercu] = useState<Reponse | null>(null)
+  const [chargement, setChargement] = useState(false)
+  const [erreur, setErreur] = useState('')
+
+  const anneeCourante = new Date().getFullYear()
+  const annees = Array.from({ length: anneeCourante - 1999 }, (_, i) => String(anneeCourante - i))
+
+  const base = useCallback(
+    (type: Onglet, page?: string) => ({
+      mode,
+      cycle,
+      examen: mode === 'examen' ? examen : undefined,
+      q: recherche || undefined,
+      annee: mode === 'examen' && annee ? annee : undefined,
+      type,
+      page,
+    }),
+    [mode, cycle, examen, recherche, annee],
+  )
+
+  useEffect(() => {
+    if (onglet !== 'tout') return
+    let actif = true
+    setChargement(true)
+    setErreur('')
+    setApercu(null)
+    api
+      .get<Reponse>('/apprentissage/contenu', { params: base('tout') })
+      .then(({ data }) => {
+        if (actif) setApercu(data)
+      })
+      .catch(() => {
+        if (actif) setErreur('Impossible de charger le contenu. Vérifiez votre connexion.')
+      })
+      .finally(() => {
+        if (actif) setChargement(false)
+      })
+    return () => {
+      actif = false
+    }
+  }, [onglet, base])
+
+  const chargerVideos = useCallback(
+    (page?: string) =>
+      api
+        .get<Reponse>('/apprentissage/contenu', { params: base('videos', page) })
+        .then(({ data }): PageVideos => ({ videos: data.videos, suivant: data.suiviVideos, erreur: data.erreurs.videos })),
+    [base],
+  )
+
+  const chargerDocuments = useCallback(
+    (page?: string) =>
+      api
+        .get<Reponse>('/apprentissage/contenu', { params: base('documents', page) })
+        .then(({ data }) => ({ items: data.documents, suivant: data.suiviDocuments, erreur: data.erreurs.documents })),
+    [base],
+  )
+
+  const chargerImages = useCallback(
+    (page?: string) =>
+      api
+        .get<Reponse>('/apprentissage/contenu', { params: base('images', page) })
+        .then(({ data }) => ({ items: data.images, suivant: data.suiviImages, erreur: data.erreurs.images })),
+    [base],
+  )
+
+  const cle = `${mode}|${cycle}|${examen ?? ''}|${recherche}|${annee}`
+
+  const lancer = (e: FormEvent) => {
+    e.preventDefault()
+    setRecherche(saisie.trim())
+  }
+
+  const effacer = () => {
+    setSaisie('')
+    setRecherche('')
+  }
+
+  const erreurs = apercu ? Object.values(apercu.erreurs).filter(Boolean) : []
+  const vide = apercu && !apercu.videos.length && !apercu.documents.length && !apercu.images.length
+
+  return (
+    <div className="ct">
+      <form className="ap-search" role="search" onSubmit={lancer}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="ap-search-icon">
+          <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="m16 16 4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        <input
+          type="search"
+          value={saisie}
+          onChange={(e) => setSaisie(e.target.value)}
+          placeholder={mode === 'examen' ? 'Maths, philo, anglais...' : 'Exercices, cours, sujets...'}
+          maxLength={60}
+          aria-label="Rechercher"
+        />
+        {saisie && (
+          <button type="button" className="ap-clear" onClick={effacer} aria-label="Effacer la recherche">
+            ✕
+          </button>
+        )}
+        <button type="submit" className="ap-go">
+          Rechercher
+        </button>
+      </form>
+
+      {mode === 'examen' && (
+        <label className="ex-annee">
+          <span>Année</span>
+          <select value={annee} onChange={(e) => setAnnee(e.target.value)}>
+            <option value="">Toutes les années</option>
+            {annees.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      <div className="ap-tabs" role="tablist">
+        {onglets.map((o) => (
+          <button
+            key={o.key}
+            type="button"
+            role="tab"
+            aria-selected={onglet === o.key}
+            className={`ap-tab${onglet === o.key ? ' is-active' : ''}`}
+            onClick={() => setOnglet(o.key)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+
+      {onglet === 'tout' && (
+        <>
+          {chargement && <p className="ap-state">Chargement...</p>}
+          {erreur && <div className="ap-error">{erreur}</div>}
+          {!chargement && erreurs.map((m) => <div className="ap-error" key={m}>{m}</div>)}
+          {!chargement && vide && erreurs.length === 0 && (
+            <div className="ap-empty">Aucun résultat. Essayez d'autres mots{mode === 'examen' ? ' ou une autre année' : ''}.</div>
+          )}
+          {!chargement && apercu && apercu.videos.length > 0 && (
+            <div className="ap-block">
+              <div className="ap-block-head">
+                <h2>Vidéos</h2>
+                <button type="button" onClick={() => setOnglet('videos')}>Voir tout</button>
+              </div>
+              <div className="ap-grid ap-grid-videos">
+                {apercu.videos.map((v) => (
+                  <VideoCard key={v.id} video={v} onOpen={onOpenVideo} />
+                ))}
+              </div>
+            </div>
+          )}
+          {!chargement && apercu && apercu.documents.length > 0 && (
+            <div className="ap-block">
+              <div className="ap-block-head">
+                <h2>Documents</h2>
+                <button type="button" onClick={() => setOnglet('documents')}>Voir tout</button>
+              </div>
+              <div className="ap-grid ap-grid-books">
+                {apercu.documents.map((d) => (
+                  <BookCard key={d.id} livre={d} onRead={onRead} />
+                ))}
+              </div>
+            </div>
+          )}
+          {!chargement && apercu && apercu.images.length > 0 && (
+            <div className="ap-block">
+              <div className="ap-block-head">
+                <h2>Images</h2>
+                <button type="button" onClick={() => setOnglet('images')}>Voir tout</button>
+              </div>
+              <div className="ap-grid ap-grid-images">
+                {apercu.images.map((i) => (
+                  <ImageCard key={i.id} image={i} onOpen={onPhoto} />
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {onglet === 'videos' && <FluxVideos key={`v|${cle}`} charger={chargerVideos} onOpen={onOpenVideo} />}
+
+      {onglet === 'documents' && (
+        <FluxListe<Livre>
+          key={`d|${cle}`}
+          charger={chargerDocuments}
+          carte={(d) => <BookCard key={d.id} livre={d} onRead={onRead} />}
+          grille="ap-grid-books"
+          vide="Aucun document lisible dans l'application pour cette recherche."
+          attente="Chargement des documents..."
+        />
+      )}
+
+      {onglet === 'images' && (
+        <FluxListe<Illustration>
+          key={`i|${cle}`}
+          charger={chargerImages}
+          carte={(i) => <ImageCard key={i.id} image={i} onOpen={onPhoto} />}
+          grille="ap-grid-images"
+          vide="Aucune image trouvée pour cette recherche."
+          attente="Chargement des images..."
+        />
+      )}
+    </div>
+  )
+}

@@ -13,8 +13,15 @@ export interface Livre {
   titre: string
   auteurs: string
   couverture: string | null
-  lien: string
-  source?: string
+  source: string
+  lecteur: string
+}
+
+export interface Illustration {
+  id: string
+  titre: string
+  miniature: string
+  auteur: string
 }
 
 export interface PageVideos {
@@ -64,19 +71,27 @@ export function VideoCard({
   )
 }
 
-export function BookCard({ livre }: { livre: Livre }) {
+export function BookCard({ livre, onRead }: { livre: Livre; onRead: (l: Livre) => void }) {
   return (
-    <a className="ap-book" href={livre.lien} target="_blank" rel="noopener noreferrer">
+    <button type="button" className="ap-book ap-book-btn" onClick={() => onRead(livre)}>
       <span className="ap-cover">
         {livre.couverture ? <img src={livre.couverture} alt="" loading="lazy" /> : <span className="ap-nocover">📖</span>}
       </span>
       <span className="ap-book-text">
         <b>{livre.titre}</b>
         {livre.auteurs && <small>{livre.auteurs}</small>}
-        {livre.source && <span className="ap-source">{livre.source}</span>}
-        <em>Consulter ↗</em>
+        <span className="ap-source">{livre.source}</span>
+        <em>Lire ici</em>
       </span>
-    </a>
+    </button>
+  )
+}
+
+export function ImageCard({ image, onOpen }: { image: Illustration; onOpen: (i: Illustration) => void }) {
+  return (
+    <button type="button" className="ap-image" onClick={() => onOpen(image)}>
+      <img src={image.miniature} alt={image.titre} loading="lazy" />
+    </button>
   )
 }
 

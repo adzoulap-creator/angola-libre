@@ -4,8 +4,8 @@ import {
   ApprentissageService,
   CYCLES_APPRENTISSAGE,
   EXAMENS,
-  TYPES_EXAMEN,
-  TYPES_RECHERCHE,
+  MODES_CONTENU,
+  TYPES_CONTENU,
 } from './apprentissage.service';
 
 @Controller('apprentissage')
@@ -13,28 +13,45 @@ import {
 export class ApprentissageController {
   constructor(private apprentissage: ApprentissageService) {}
 
-  @Get('cours')
-  cours(@Query('cycle') cycle?: string) {
-    if (!cycle || !(CYCLES_APPRENTISSAGE as readonly string[]).includes(cycle)) {
+  @Get('contenu')
+  contenu(
+    @Query('mode') mode?: string,
+    @Query('cycle') cycle?: string,
+    @Query('examen') examen?: string,
+    @Query('q') q?: string,
+    @Query('annee') annee?: string,
+    @Query('type') type?: string,
+    @Query('page') page?: string,
+  ) {
+    if (!mode || !(MODES_CONTENU as readonly string[]).includes(mode)) {
+      throw new BadRequestException('Mode inconnu');
+    }
+    if (mode === 'cours' && (!cycle || !(CYCLES_APPRENTISSAGE as readonly string[]).includes(cycle))) {
       throw new BadRequestException('Cycle inconnu');
     }
-    return this.apprentissage.cours(cycle);
-  }
-
-  @Get('sujets')
-  sujets(@Query('cycle') cycle?: string) {
-    if (!cycle || !(CYCLES_APPRENTISSAGE as readonly string[]).includes(cycle)) {
-      throw new BadRequestException('Cycle inconnu');
+    if (mode === 'examen' && (!examen || !(EXAMENS as readonly string[]).includes(examen))) {
+      throw new BadRequestException('Examen inconnu');
     }
-    return this.apprentissage.sujets(cycle);
-  }
-
-  @Get('flux')
-  flux(@Query('cycle') cycle?: string, @Query('sujet') sujet?: string, @Query('page') page?: string) {
-    if (!cycle || !(CYCLES_APPRENTISSAGE as readonly string[]).includes(cycle)) {
-      throw new BadRequestException('Cycle inconnu');
+    const choix = type ?? 'tout';
+    if (!(TYPES_CONTENU as readonly string[]).includes(choix)) {
+      throw new BadRequestException('Type inconnu');
     }
-    return this.apprentissage.flux(cycle, sujet, this.jeton(page));
+    const terme = (q ?? '').trim();
+    if (terme.length > 60) {
+      throw new BadRequestException('Recherche trop longue');
+    }
+    if (annee && !/^(19|20)\d{2}$/.test(annee)) {
+      throw new BadRequestException('Année invalide');
+    }
+    return this.apprentissage.contenu({
+      mode,
+      cycle,
+      examen,
+      q: terme || undefined,
+      annee: mode === 'examen' ? annee || undefined : undefined,
+      type: choix,
+      page: this.jeton(page),
+    });
   }
 
   @Get('similaires')
@@ -49,49 +66,11 @@ export class ApprentissageController {
     return this.apprentissage.similaires(texte, exclure, this.jeton(page));
   }
 
-  @Get('examens')
-  examens(
-    @Query('examen') examen?: string,
-    @Query('q') q?: string,
-    @Query('annee') annee?: string,
-    @Query('type') type?: string,
-    @Query('page') page?: string,
-  ) {
-    if (!examen || !(EXAMENS as readonly string[]).includes(examen)) {
-      throw new BadRequestException('Examen inconnu');
-    }
-    const choix = type ?? 'tout';
-    if (!(TYPES_EXAMEN as readonly string[]).includes(choix)) {
-      throw new BadRequestException('Type inconnu');
-    }
-    const terme = (q ?? '').trim();
-    if (terme.length > 60) {
-      throw new BadRequestException('Recherche trop longue');
-    }
-    if (annee && !/^(19|20)\d{2}$/.test(annee)) {
-      throw new BadRequestException('Année invalide');
-    }
-    return this.apprentissage.examens(examen, terme || undefined, annee || undefined, choix, this.jeton(page));
-  }
-
   private jeton(page?: string) {
     if (!page) return undefined;
-    if (!/^[A-Za-z0-9_-]{1,120}$/.test(page)) {
+    if (!/^[A-Za-z0-9_:-]{1,130}$/.test(page)) {
       throw new BadRequestException('Page invalide');
     }
     return page;
-  }
-
-  @Get('recherche')
-  recherche(@Query('q') q?: string, @Query('type') type?: string, @Query('page') page?: string) {
-    const terme = (q ?? '').trim();
-    if (terme.length < 2 || terme.length > 100) {
-      throw new BadRequestException('Saisissez entre 2 et 100 caractères');
-    }
-    const choix = type ?? 'tout';
-    if (!(TYPES_RECHERCHE as readonly string[]).includes(choix)) {
-      throw new BadRequestException('Type de recherche inconnu');
-    }
-    return this.apprentissage.recherche(terme, choix, this.jeton(page));
   }
 }
