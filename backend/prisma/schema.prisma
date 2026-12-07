@@ -15,14 +15,17 @@ enum Role {
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  password  String
-  role      Role     @default(PROFESSEUR)
-  createdAt DateTime @default(now())
+  id       Int    @id @default(autoincrement())
+  email    String @unique
+  password String
+  role     Role   @default(PARENT)
+
   nomUtilisateur String?       @unique
   cycle          Cycle?
   publications   Publication[]
+
+  creeLe           DateTime  @default(now())
+  derniereActivite DateTime?
 }
 
 model Classe {
@@ -33,15 +36,12 @@ model Classe {
 }
 
 model Eleve {
-  id        Int       @id @default(autoincrement())
-  matricule String    @unique
-  nom       String
-  prenom    String
-  dateNaiss DateTime?
-  classeId  Int?
-  classe    Classe?   @relation(fields: [classeId], references: [id])
-  createdAt DateTime  @default(now())
+  id        Int    @id @default(autoincrement())
+  matricule String @unique
+  classeId  Int
+  classe    Classe @relation(fields: [classeId], references: [id])
 }
+
 enum Cycle {
   PRESCOLAIRE
   PRIMAIRE

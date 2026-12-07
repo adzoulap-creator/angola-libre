@@ -55,6 +55,7 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const role = localStorage.getItem('role') ?? ''
   const isAdmin = role === 'ADMIN'
+  const isStaff = role === 'ADMIN' || role === 'PROFESSEUR'
   const [classes, setClasses] = useState<Classe[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -178,6 +179,11 @@ export default function Dashboard() {
         </div>
         <nav className="db-tabs">
           <button className="db-tab db-tab-active">Tableau de bord</button>
+          {isStaff && (
+            <button className="db-tab" onClick={() => navigate('/membres')}>
+              Membres
+            </button>
+          )}
           {isAdmin && (
             <button className="db-tab" onClick={() => navigate('/classes')}>
               Classes

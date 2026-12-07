@@ -93,6 +93,11 @@ export class AuthService {
     return this.issue(user);
   }
 
+  async presence(userId: number) {
+    await this.prisma.user.update({ where: { id: userId }, data: { derniereActivite: new Date() } });
+    return { ok: true };
+  }
+
   verifierAcces(cle?: string) {
     const expected = this.config.get<string>('ACCES_KEY');
     if (!expected || typeof cle !== 'string' || cle.length === 0) {
@@ -118,6 +123,7 @@ export class AuthService {
     nomUtilisateur: string | null;
     cycle: string | null;
   }) {
+    await this.prisma.user.update({ where: { id: user.id }, data: { derniereActivite: new Date() } });
     const token = await this.jwt.signAsync(
       { sub: user.id, role: user.role },
       { expiresIn: SESSION_DURATION },

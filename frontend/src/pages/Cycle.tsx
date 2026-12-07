@@ -15,7 +15,7 @@ interface Publication {
   contenu: string
   image: string | null
   createdAt: string
-  auteur: { nomUtilisateur: string | null }
+  auteur: { nomUtilisateur: string | null; role: string; enLigne: boolean }
   peutSupprimer: boolean
 }
 
@@ -349,10 +349,16 @@ export default function Cycle() {
           {items?.map((p) => (
             <article className="db-card cy-post" key={p.id}>
               <header>
-                <span className="cy-avatar">{(p.auteur.nomUtilisateur ?? '?').charAt(0).toUpperCase()}</span>
+                <span className="cy-avatar">
+                  {(p.auteur.nomUtilisateur ?? '?').charAt(0).toUpperCase()}
+                  <i className={`cy-dot${p.auteur.enLigne ? ' is-on' : ''}`} aria-label={p.auteur.enLigne ? 'En ligne' : 'Hors ligne'} />
+                </span>
                 <div>
                   <b>{p.auteur.nomUtilisateur ?? 'Élève'}</b>
-                  <small>{timeAgo(p.createdAt)}</small>
+                  <small>
+                    {roleLabels[p.auteur.role] ?? p.auteur.role}
+                    {p.auteur.enLigne ? ' · en ligne' : ''} · {timeAgo(p.createdAt)}
+                  </small>
                 </div>
                 {p.peutSupprimer && (
                   <button className="cy-del" onClick={() => remove(p.id)} aria-label="Supprimer la publication">

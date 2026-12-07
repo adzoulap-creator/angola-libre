@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { estEnLigne } from '../auth/presence';
 import { CYCLES } from '../auth/dto/register.dto';
 import { CreatePublicationDto } from './dto/create-publication.dto';
 
@@ -39,7 +40,7 @@ export class PublicationsService {
       where: { cycle: cycle as Cycle },
       orderBy: { createdAt: 'desc' },
       take: 50,
-      include: { auteur: { select: { id: true, nomUtilisateur: true } } },
+      include: { auteur: { select: { id: true, nomUtilisateur: true, role: true, derniereActivite: true } } },
     });
     const moderateur = user.role === 'ADMIN' || user.role === 'PROFESSEUR';
     return rows.map((row) => ({
@@ -49,7 +50,11 @@ export class PublicationsService {
       image: row.image,
       cycle: row.cycle,
       createdAt: row.createdAt,
-      auteur: { nomUtilisateur: row.auteur.nomUtilisateur },
+      auteur: {
+        nomUtilisateur: row.auteur.nomUtilisateur,
+        role: row.auteur.role,
+        enLigne: estEnLigne(row.auteur.derniereActivite),
+      },
       peutSupprimer: moderateur || row.auteur.id === user.id,
     }));
   }

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { cycleByCode } from '../cycles'
 import './MobileMenu.css'
 
-type Page = 'dashboard' | 'apprentissage' | 'classes' | 'qr'
+type Page = 'dashboard' | 'apprentissage' | 'classes' | 'qr' | 'membres'
 
 interface Props {
   current: Page
@@ -20,9 +20,10 @@ const roleLabels: Record<string, string> = {
   ELEVE: 'Élève',
 }
 
-const allItems: { key: Page; label: string; icon: string; path: string; admin?: boolean }[] = [
+const allItems: { key: Page; label: string; icon: string; path: string; admin?: boolean; staff?: boolean }[] = [
   { key: 'dashboard', label: 'Tableau de bord', icon: '📊', path: '/tableau-de-bord' },
   { key: 'apprentissage', label: 'Apprentissage', icon: '📚', path: '/apprentissage' },
+  { key: 'membres', label: 'Membres', icon: '👥', path: '/membres', staff: true },
   { key: 'classes', label: 'Classes', icon: '🏫', path: '/classes', admin: true },
   { key: 'qr', label: 'QR des cartes', icon: '🔳', path: '/qr-carte', admin: true },
 ]
@@ -30,7 +31,9 @@ const allItems: { key: Page; label: string; icon: string; path: string; admin?: 
 export default function MobileMenu({ current, role, onLogout, variant = 'light' }: Props) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
-  const items = allItems.filter((item) => !item.admin || role === 'ADMIN')
+  const items = allItems.filter(
+    (item) => (!item.admin || role === 'ADMIN') && (!item.staff || role === 'ADMIN' || role === 'PROFESSEUR'),
+  )
 
   useEffect(() => {
     if (!open) return

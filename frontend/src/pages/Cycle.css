@@ -261,6 +261,7 @@
 }
 
 .cy-avatar {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -371,4 +372,19 @@
   background: linear-gradient(135deg, var(--blue-800), var(--blue-600));
   color: #fff;
   box-shadow: 0 8px 18px rgba(11, 42, 138, 0.3);
+}
+
+.cy-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+
+.cy-dot.is-on {
+  background: #22c55e;
 }

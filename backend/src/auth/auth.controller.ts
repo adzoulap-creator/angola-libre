@@ -37,6 +37,12 @@ export class AuthController {
     return this.auth.session(req.user.id);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Post('presence')
+  presence(@Request() req: { user: { id: number } }) {
+    return this.auth.presence(req.user.id);
+  }
+
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @Get('profile')

@@ -10,6 +10,8 @@ import Install from './pages/Install'
 import Scan from './pages/Scan'
 import CarteQr from './pages/CarteQr'
 import Cycle from './pages/Cycle'
+import Membres from './pages/Membres'
+import api from './api/client'
 
 function Private({ children, roles }: { children: ReactElement; roles?: string[] }) {
   const token = localStorage.getItem('token')
@@ -44,7 +46,24 @@ function Gate({ children }: { children: ReactElement }) {
   return children
 }
 
+function usePresence() {
+  useEffect(() => {
+    const ping = () => {
+      if (document.hidden || !localStorage.getItem('token')) return
+      api.post('/auth/presence').catch(() => undefined)
+    }
+    ping()
+    const timer = window.setInterval(ping, 60000)
+    document.addEventListener('visibilitychange', ping)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', ping)
+    }
+  }, [])
+}
+
 export default function App() {
+  usePresence()
   return (
     <Gate>
       <Routes>
@@ -73,6 +92,14 @@ export default function App() {
           element={
             <Private>
               <Cycle />
+            </Private>
+          }
+        />
+        <Route
+          path="/membres"
+          element={
+            <Private roles={['ADMIN', 'PROFESSEUR']}>
+              <Membres />
             </Private>
           }
         />
