@@ -63,6 +63,15 @@ const REQUETES_DEFAUT: Record<string, string> = {
   LYCEE: 'cours lycée',
 };
 
+const IMAGES_DEFAUT: Record<string, string> = {
+  PRESCOLAIRE: 'alphabet chiffres',
+  PRIMAIRE: 'géométrie fractions',
+  COLLEGE: 'géométrie théorème',
+  LYCEE: 'fonction mathématiques',
+};
+
+const MOTS_NIVEAU = /^(seconde|premi[eè]re|terminale|2nde|1[eè]re|tle|[3-6](e|[eè]me)|cm[12]|ce[12]|cp|cycle|coll[eè]ge|lyc[eé]e|primaire|cours|exercices?)$/i;
+
 const TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_ENTREES = 500;
 
@@ -108,7 +117,7 @@ export class ApprentissageService {
   private async json(url: string, entetes?: Record<string, string>) {
     const res = await fetch(url, {
       headers: { Accept: 'application/json', ...entetes },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) {
       const adresse = new URL(url);
@@ -301,49 +310,57 @@ export class ApprentissageService {
     return { documents, suivant: encore ? String(numero + 1) : null };
   }
 
+  private async imagesCommons(requete: string, type: string, limite: number, numero: number) {
+    const params = new URLSearchParams({
+      action: 'query',
+      format: 'json',
+      generator: 'search',
+      gsrsearch: `${requete} filetype:${type}`,
+      gsrnamespace: '6',
+      gsrlimit: String(limite),
+      gsroffset: String(numero * limite),
+      prop: 'imageinfo',
+      iiprop: 'url|mime|extmetadata',
+      iiurlwidth: '400',
+    });
+    const data = (await this.json(`https://commons.wikimedia.org/w/api.php?${params}`, {
+      'User-Agent': 'AngolaLibre/1.0 (plateforme scolaire)',
+    })) as {
+      query?: {
+        pages?: Record<
+          string,
+          {
+            pageid?: number;
+            index?: number;
+            title?: string;
+            imageinfo?: { thumburl?: string; mime?: string; extmetadata?: { Artist?: { value?: string } } }[];
+          }
+        >;
+      };
+    };
+    const pages = Object.values(data.query?.pages ?? {}).sort((x, y) => (x.index ?? 0) - (y.index ?? 0));
+    const images: Illustration[] = [];
+    for (const page of pages) {
+      const info = page.imageinfo?.[0];
+      if (!info?.thumburl || !page.pageid) continue;
+      if (!['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'].includes(info.mime ?? '')) continue;
+      images.push({
+        id: String(page.pageid),
+        titre: (page.title ?? '').replace(/^Fichier:|^File:/, '').replace(/\.[a-zA-Z]+$/, '').replace(/_/g, ' '),
+        miniature: info.thumburl,
+        auteur: sansBalises(info.extmetadata?.Artist?.value ?? ''),
+      });
+    }
+    return { images, brut: pages.length };
+  }
+
   private async chercherImages(requete: string, limite: number, numero: number): Promise<PageImages> {
     return this.avecCache(`i|${limite}|${numero}|${requete.toLowerCase()}`, async () => {
-      const params = new URLSearchParams({
-        action: 'query',
-        format: 'json',
-        generator: 'search',
-        gsrsearch: `${requete} filetype:bitmap`,
-        gsrnamespace: '6',
-        gsrlimit: String(limite),
-        gsroffset: String(numero * limite),
-        prop: 'imageinfo',
-        iiprop: 'url|mime|extmetadata',
-        iiurlwidth: '640',
-      });
-      const data = (await this.json(`https://commons.wikimedia.org/w/api.php?${params}`, {
-        'User-Agent': 'AngolaLibre/1.0 (plateforme scolaire)',
-      })) as {
-        query?: {
-          pages?: Record<
-            string,
-            {
-              pageid?: number;
-              index?: number;
-              title?: string;
-              imageinfo?: { thumburl?: string; mime?: string; extmetadata?: { Artist?: { value?: string } } }[];
-            }
-          >;
-        };
-      };
-      const pages = Object.values(data.query?.pages ?? {}).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
-      const images: Illustration[] = [];
-      for (const page of pages) {
-        const info = page.imageinfo?.[0];
-        if (!info?.thumburl || !page.pageid) continue;
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(info.mime ?? '')) continue;
-        images.push({
-          id: String(page.pageid),
-          titre: (page.title ?? '').replace(/^Fichier:|^File:/, '').replace(/\.[a-zA-Z]+$/, '').replace(/_/g, ' '),
-          miniature: info.thumburl,
-          auteur: sansBalises(info.extmetadata?.Artist?.value ?? ''),
-        });
+      let resultat = await this.imagesCommons(requete, 'drawing', limite, numero);
+      if (resultat.images.length === 0) {
+        resultat = await this.imagesCommons(requete, 'bitmap', limite, numero);
       }
-      return { images, suivant: pages.length >= limite && numero < 8 ? String(numero + 1) : null };
+      return { images: resultat.images, suivant: resultat.brut >= limite && numero < 8 ? String(numero + 1) : null };
     });
   }
 
@@ -383,7 +400,7 @@ export class ApprentissageService {
       requeteEad = `${examen} ${reperes}`.replace(/\s+/g, ' ').trim();
       requeteVideos = `${examen} Congo Brazzaville ${reperes} sujet corrigé`.replace(/\s+/g, ' ').trim();
       requeteLivres = `annales ${examen} ${reperes} corrigés`.replace(/\s+/g, ' ').trim();
-      requeteImages = `${libre || examen} ${annee ?? ''}`.trim();
+      requeteImages = mots.filter((m) => !MOTS_NIVEAU.test(m)).join(' ') || (examen === 'BAC' ? 'fonction mathématiques' : 'géométrie');
       motsArchives = [...mots, ...(annee ? [annee] : [])];
       contexteArchives = [
         '(annales OR sujets OR corrigés OR épreuves OR examen)',
@@ -394,7 +411,7 @@ export class ApprentissageService {
       requeteEad = base;
       requeteVideos = base;
       requeteLivres = libre ? `${libre} cours exercices` : base;
-      requeteImages = base;
+      requeteImages = mots.filter((m) => !MOTS_NIVEAU.test(m)).join(' ') || IMAGES_DEFAUT[p.cycle ?? 'LYCEE'] || 'schéma';
       motsArchives = base.split(/\s+/);
       contexteArchives = [];
     }
@@ -412,9 +429,9 @@ export class ApprentissageService {
           ? this.chercherDocuments(requeteLivres, requeteArchives, 10, numero)
           : Promise.resolve({ documents: [], suivant: null } as PageDocuments),
       tout
-        ? this.chercherImages(requeteImages, 6, 0)
+        ? this.chercherImages(requeteImages, 5, 0)
         : p.type === 'images'
-          ? this.chercherImages(requeteImages, 18, numero)
+          ? this.chercherImages(requeteImages, 12, numero)
           : Promise.resolve({ images: [], suivant: null } as PageImages),
     ]);
     const erreurs: { videos?: string; documents?: string; images?: string } = {};

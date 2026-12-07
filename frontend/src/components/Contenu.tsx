@@ -32,6 +32,18 @@ const onglets: { key: Onglet; label: string }[] = [
   { key: 'images', label: 'Images' },
 ]
 
+const MATIERES_COURS: Record<CycleCode, string[]> = {
+  PRESCOLAIRE: ['Alphabet', 'Chiffres', 'Comptines', 'Couleurs', 'Dessin', 'Éveil'],
+  PRIMAIRE: ['Calcul', 'Français', 'Lecture', 'Dictée', 'Sciences', 'Histoire-Géo', 'Anglais'],
+  COLLEGE: ['Maths', 'Physique-Chimie', 'SVT', 'Français', 'Histoire-Géo', 'Anglais', 'Éducation civique'],
+  LYCEE: ['Maths', 'Physique-Chimie', 'SVT', 'Français', 'Philosophie', 'Histoire-Géo', 'Anglais', 'Économie'],
+}
+
+const MATIERES_EXAMEN: Record<'BAC' | 'BEPC', string[]> = {
+  BAC: ['Maths', 'Physique-Chimie', 'SVT', 'Français', 'Philosophie', 'Histoire-Géo', 'Anglais', 'Économie'],
+  BEPC: ['Maths', 'Physique-Chimie', 'SVT', 'Français', 'Histoire-Géo', 'Anglais', 'Éducation civique'],
+}
+
 export default function Contenu({
   mode,
   cycle,
@@ -50,6 +62,7 @@ export default function Contenu({
   const [saisie, setSaisie] = useState('')
   const [recherche, setRecherche] = useState('')
   const [annee, setAnnee] = useState('')
+  const [matiere, setMatiere] = useState('')
   const [onglet, setOnglet] = useState<Onglet>('tout')
   const [apercu, setApercu] = useState<Reponse | null>(null)
   const [chargement, setChargement] = useState(false)
@@ -63,12 +76,12 @@ export default function Contenu({
       mode,
       cycle,
       examen: mode === 'examen' ? examen : undefined,
-      q: recherche || undefined,
+      q: [matiere, recherche].filter(Boolean).join(' ') || undefined,
       annee: mode === 'examen' && annee ? annee : undefined,
       type,
       page,
     }),
-    [mode, cycle, examen, recherche, annee],
+    [mode, cycle, examen, recherche, annee, matiere],
   )
 
   useEffect(() => {
@@ -117,7 +130,8 @@ export default function Contenu({
     [base],
   )
 
-  const cle = `${mode}|${cycle}|${examen ?? ''}|${recherche}|${annee}`
+  const cle = `${mode}|${cycle}|${examen ?? ''}|${recherche}|${annee}|${matiere}`
+  const matieres = mode === 'examen' && examen ? MATIERES_EXAMEN[examen] : MATIERES_COURS[cycle]
 
   const lancer = (e: FormEvent) => {
     e.preventDefault()
@@ -170,6 +184,23 @@ export default function Contenu({
           </select>
         </label>
       )}
+
+      <div className="ap-chips" role="group" aria-label="Matières">
+        <button type="button" aria-pressed={matiere === ''} className={`ap-chip${matiere === '' ? ' is-active' : ''}`} onClick={() => setMatiere('')}>
+          Toutes
+        </button>
+        {matieres.map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={matiere === m}
+            className={`ap-chip${matiere === m ? ' is-active' : ''}`}
+            onClick={() => setMatiere(matiere === m ? '' : m)}
+          >
+            {m}
+          </button>
+        ))}
+      </div>
 
       <div className="ap-tabs" role="tablist">
         {onglets.map((o) => (
