@@ -26,10 +26,14 @@ export default function MobileMenu({ role, onLogout, variant = 'light' }: Props)
 
   const slugActuel = location.pathname.startsWith('/cycle/') ? location.pathname.split('/')[2] : ''
   const vueActuelle = new URLSearchParams(location.search).get('vue') === 'publications' ? 'publications' : 'apprentissage'
-  const [ouvert, setOuvert] = useState<string>(slugActuel)
+  const [cyclesOuverts, setCyclesOuverts] = useState(!!slugActuel)
+  const [choisi, setChoisi] = useState<string>(slugActuel)
 
   useEffect(() => {
-    if (open) setOuvert(slugActuel)
+    if (open) {
+      setCyclesOuverts(!!slugActuel)
+      setChoisi(slugActuel)
+    }
   }, [open, slugActuel])
 
   useEffect(() => {
@@ -94,41 +98,58 @@ export default function MobileMenu({ role, onLogout, variant = 'light' }: Props)
                 Tableau de bord
               </button>
 
-              <p className="mm-section">Cycles</p>
-              {cycles.map((c) => {
-                const deplie = ouvert === c.slug
-                return (
-                  <div key={c.code} className="mm-group">
-                    <button
-                      type="button"
-                      className={`mm-item mm-toggle${slugActuel === c.slug ? ' is-current-soft' : ''}`}
-                      aria-expanded={deplie}
-                      onClick={() => setOuvert(deplie ? '' : c.slug)}
-                    >
-                      {c.nom}
-                      <i className={`mm-chevron${deplie ? ' is-up' : ''}`} aria-hidden="true" />
-                    </button>
-                    {deplie && (
-                      <div className="mm-sub">
+              <button
+                type="button"
+                className={`mm-item mm-toggle${slugActuel ? ' is-current-soft' : ''}`}
+                aria-expanded={cyclesOuverts}
+                onClick={() => setCyclesOuverts((v) => !v)}
+              >
+                Cycles
+                <i className={`mm-chevron${cyclesOuverts ? ' is-up' : ''}`} aria-hidden="true" />
+              </button>
+
+              {cyclesOuverts && (
+                <div className="mm-cycles">
+                  {cycles.map((c) => {
+                    const selection = choisi === c.slug
+                    return (
+                      <div key={c.code} className="mm-cycle-block">
                         <button
                           type="button"
-                          className={`mm-subitem${slugActuel === c.slug && vueActuelle === 'apprentissage' ? ' is-current' : ''}`}
-                          onClick={() => go(`/cycle/${c.slug}?vue=apprentissage`)}
+                          className={`mm-cycle${selection ? ' is-selected' : ''}`}
+                          aria-pressed={selection}
+                          onClick={() => setChoisi(selection ? '' : c.slug)}
                         >
-                          Apprentissage
+                          <i className="mm-dot" aria-hidden="true" />
+                          {c.nom}
                         </button>
-                        <button
-                          type="button"
-                          className={`mm-subitem${slugActuel === c.slug && vueActuelle === 'publications' ? ' is-current' : ''}`}
-                          onClick={() => go(`/cycle/${c.slug}?vue=publications`)}
-                        >
-                          Publications
-                        </button>
+                        {selection && (
+                          <div className="mm-tabs" role="tablist">
+                            <button
+                              type="button"
+                              role="tab"
+                              aria-selected={slugActuel === c.slug && vueActuelle === 'apprentissage'}
+                              className={`mm-tab${slugActuel === c.slug && vueActuelle === 'apprentissage' ? ' is-current' : ''}`}
+                              onClick={() => go(`/cycle/${c.slug}?vue=apprentissage`)}
+                            >
+                              Apprentissage
+                            </button>
+                            <button
+                              type="button"
+                              role="tab"
+                              aria-selected={slugActuel === c.slug && vueActuelle === 'publications'}
+                              className={`mm-tab${slugActuel === c.slug && vueActuelle === 'publications' ? ' is-current' : ''}`}
+                              onClick={() => go(`/cycle/${c.slug}?vue=publications`)}
+                            >
+                              Publications
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                )
-              })}
+                    )
+                  })}
+                </div>
+              )}
 
               {isStaff && <p className="mm-section">Gestion</p>}
               {isStaff && (
