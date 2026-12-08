@@ -110,7 +110,6 @@ export default function Cycle() {
 
   if (!cycle) return null
 
-  const canPublish = role === 'ELEVE' && myCycle?.code === cycle.code
 
   const reset = () => {
     setContenu('')
@@ -244,12 +243,14 @@ export default function Cycle() {
                   {(p.auteur.nomUtilisateur ?? '?').charAt(0).toUpperCase()}
                   <i className={`cy-dot${p.auteur.enLigne ? ' is-on' : ''}`} aria-label={p.auteur.enLigne ? 'En ligne' : 'Hors ligne'} />
                 </span>
-                <div>
-                  <b>{p.auteur.nomUtilisateur ?? 'Élève'}</b>
-                  <small>
-                    {roleLabels[p.auteur.role] ?? p.auteur.role}
-                    {p.auteur.enLigne ? ' · en ligne' : ''} · {timeAgo(p.createdAt)}
-                  </small>
+                <div className="cy-author-info">
+                  <div className="cy-author-name">
+                    <b>{p.auteur.nomUtilisateur ?? 'Membre'}</b>
+                    <span className="cy-role-label">
+                      {roleLabels[p.auteur.role] ?? p.auteur.role}
+                    </span>
+                  </div>
+                  <small>{timeAgo(p.createdAt)}</small>
                 </div>
                 {p.peutSupprimer && (
                   <button className="cy-del" onClick={() => remove(p.id)} aria-label="Supprimer la publication">

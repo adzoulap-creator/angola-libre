@@ -34,7 +34,7 @@ export class PublicationsController {
   }
 
   @Post()
-  @Roles('ELEVE')
+  @Roles('PARENT', 'ELEVE', 'PROFESSEUR', 'ADMIN')
   create(@Body() dto: CreatePublicationDto, @Request() req: AuthRequest) {
     return this.publications.create(req.user.id, dto);
   }
