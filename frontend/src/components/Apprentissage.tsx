@@ -22,6 +22,32 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
   const [lecture, setLecture] = useState<Livre | null>(null)
   const [photo, setPhoto] = useState<Illustration | null>(null)
   const boite = useRef<HTMLDivElement>(null)
+  const playerRef = useRef<HTMLDivElement>(null)
+  const [paysage, setPaysage] = useState(false)
+
+  const agrandir = async () => {
+    if (!playerRef.current) return
+
+    if (!document.fullscreenElement) {
+      await playerRef.current.requestFullscreen()
+    } else {
+      await document.exitFullscreen()
+    }
+  }
+
+  const tourner = async () => {
+    try {
+      if (!paysage) {
+        await screen.orientation.lock('landscape')
+      } else {
+        screen.orientation.unlock()
+      }
+      setPaysage(!paysage)
+    } catch {
+      alert("La rotation n'est pas prise en charge par ce navigateur.")
+    }
+  }
+
   const examen = cycle === 'LYCEE' ? 'BAC' : cycle === 'COLLEGE' ? 'BEPC' : undefined
 
   useEffect(() => {
@@ -98,7 +124,7 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
             <button type="button" className="ap-modal-close" onClick={() => setLecteur(null)} aria-label="Fermer">
               ✕
             </button>
-            <div className="ap-player">
+           <div className="ap-player" ref={playerRef}>
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(lecteur.id)}?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=fr`}
                 title={lecteur.titre}
@@ -106,6 +132,17 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
                 allowFullScreen
                 referrerPolicy="strict-origin-when-cross-origin"
               />
+
+              <div className="ap-player-actions">
+                <button type="button" onClick={agrandir} title="Plein écran">
+                  ⛶
+                </button>
+
+                <button type="button" onClick={tourner} title="Rotation">
+                  ↻
+                </button>
+              </div>
+
             </div>
             <div className="ap-modal-info">
               <b>{lecteur.titre}</b>
