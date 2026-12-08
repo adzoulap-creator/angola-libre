@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import api from '../api/client'
 import CycleSelector from '../components/CycleSelector'
-import MobileMenu from '../components/MobileMenu'
+import TopBar from '../components/TopBar'
 import { evenements, typeLabels, type Evenement } from '../data/evenements'
 import './Dashboard.css'
 
@@ -12,13 +12,6 @@ interface Classe {
   nom: string
   niveau: string
   eleves: unknown[]
-}
-
-const roleLabels: Record<string, string> = {
-  ADMIN: 'Administration',
-  PROFESSEUR: 'Professeur',
-  PARENT: 'Parents',
-  ELEVE: 'Élève',
 }
 
 const jours = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
@@ -55,24 +48,12 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const role = localStorage.getItem('role') ?? ''
   const isAdmin = role === 'ADMIN'
-  const isStaff = role === 'ADMIN' || role === 'PROFESSEUR'
   const [classes, setClasses] = useState<Classe[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const now = useMemo(() => new Date(), [])
   const today = useMemo(() => new Date(now.getFullYear(), now.getMonth(), now.getDate()), [now])
   const [cursor, setCursor] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1))
-
-  const clearSession = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('role')
-    localStorage.removeItem('cycle')
-  }
-
-  const logout = () => {
-    clearSession()
-    navigate('/')
-  }
 
   useEffect(() => {
     if (!isAdmin) {
@@ -164,38 +145,7 @@ export default function Dashboard() {
       <div className="db-orb db-orb-a" />
       <div className="db-orb db-orb-b" />
 
-      <header className="db-nav">
-        <div className="db-nav-top">
-          <button className="db-brand" onClick={() => navigate('/')}>
-            🎓 Angola Libre
-          </button>
-          <div className="db-nav-right">
-            <span className="db-role">{roleLabels[role] ?? role}</span>
-            <button className="db-logout" onClick={logout}>
-              Déconnexion
-            </button>
-            <MobileMenu current="dashboard" role={role} onLogout={logout} variant="dark" />
-          </div>
-        </div>
-        <nav className="db-tabs">
-          <button className="db-tab db-tab-active">Tableau de bord</button>
-          {isStaff && (
-            <button className="db-tab" onClick={() => navigate('/membres')}>
-              Membres
-            </button>
-          )}
-          {isAdmin && (
-            <button className="db-tab" onClick={() => navigate('/classes')}>
-              Classes
-            </button>
-          )}
-          {isAdmin && (
-            <button className="db-tab" onClick={() => navigate('/qr-carte')}>
-              QR des cartes
-            </button>
-          )}
-        </nav>
-      </header>
+      <TopBar />
 
       <main className="db-main">
         <section className="db-hero">

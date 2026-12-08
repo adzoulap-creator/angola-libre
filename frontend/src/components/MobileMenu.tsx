@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
-import { cycleByCode } from '../cycles'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { cycles } from '../cycles'
 import './MobileMenu.css'
 
-type Page = 'dashboard' | 'apprentissage' | 'classes' | 'qr' | 'membres'
-
 interface Props {
-  current: Page
   role: string
   onLogout: () => void
   variant?: 'light' | 'dark'
@@ -20,20 +17,20 @@ const roleLabels: Record<string, string> = {
   ELEVE: 'Élève',
 }
 
-const allItems: { key: Page; label: string; icon: string; path: string; admin?: boolean; staff?: boolean }[] = [
-  { key: 'dashboard', label: 'Tableau de bord', icon: '📊', path: '/tableau-de-bord' },
-  { key: 'apprentissage', label: 'Apprentissage', icon: '📚', path: '/apprentissage' },
-  { key: 'membres', label: 'Membres', icon: '👥', path: '/membres', staff: true },
-  { key: 'classes', label: 'Classes', icon: '🏫', path: '/classes', admin: true },
-  { key: 'qr', label: 'QR des cartes', icon: '🔳', path: '/qr-carte', admin: true },
-]
-
-export default function MobileMenu({ current, role, onLogout, variant = 'light' }: Props) {
+export default function MobileMenu({ role, onLogout, variant = 'light' }: Props) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
-  const items = allItems.filter(
-    (item) => (!item.admin || role === 'ADMIN') && (!item.staff || role === 'ADMIN' || role === 'PROFESSEUR'),
-  )
+  const location = useLocation()
+  const isStaff = role === 'ADMIN' || role === 'PROFESSEUR'
+  const isAdmin = role === 'ADMIN'
+
+  const slugActuel = location.pathname.startsWith('/cycle/') ? location.pathname.split('/')[2] : ''
+  const vueActuelle = new URLSearchParams(location.search).get('vue') === 'publications' ? 'publications' : 'apprentissage'
+  const [ouvert, setOuvert] = useState<string>(slugActuel)
+
+  useEffect(() => {
+    if (open) setOuvert(slugActuel)
+  }, [open, slugActuel])
 
   useEffect(() => {
     if (!open) return
@@ -42,27 +39,24 @@ export default function MobileMenu({ current, role, onLogout, variant = 'light' 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
     }
-    const onResize = () => {
-      if (window.innerWidth >= 600) setOpen(false)
-    }
     window.addEventListener('keydown', onKey)
-    window.addEventListener('resize', onResize)
     return () => {
       document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
-      window.removeEventListener('resize', onResize)
     }
   }, [open])
 
   const go = (path: string) => {
     setOpen(false)
-    navigate(path === '/apprentissage' ? `/cycle/${cycleByCode(localStorage.getItem('cycle'))?.slug ?? 'lycee'}` : path)
+    navigate(path)
   }
 
   const logout = () => {
     setOpen(false)
     onLogout()
   }
+
+  const page = (path: string) => location.pathname === path
 
   return (
     <>
@@ -83,7 +77,7 @@ export default function MobileMenu({ current, role, onLogout, variant = 'light' 
           <div className="mm-backdrop" onClick={() => setOpen(false)} />
           <aside className="mm-panel" role="dialog" aria-modal="true" aria-label="Menu">
             <div className="mm-head">
-              <span className="mm-brand">🎓 Angola Libre</span>
+              <span className="mm-brand">Angola Libre</span>
               <button type="button" className="mm-close" aria-label="Fermer le menu" onClick={() => setOpen(false)}>
                 ✕
               </button>
@@ -91,30 +85,83 @@ export default function MobileMenu({ current, role, onLogout, variant = 'light' 
 
             {role && <span className="mm-role">{roleLabels[role] ?? role}</span>}
 
-            <ul className="mm-list">
-              {items.map((item, i) => (
-                <li key={item.key}>
-                  <button
-                    type="button"
-                    className={`mm-item${item.key === current ? ' is-current' : ''}`}
-                    style={{ ['--i' as string]: i }}
-                    onClick={() => go(item.path)}
-                  >
-                    <span className="mm-icon">{item.icon}</span>
-                    {item.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-
-            <div className="mm-bottom">
+            <nav className="mm-scroll">
               <button
                 type="button"
-                className="mm-item mm-logout"
-                style={{ ['--i' as string]: items.length }}
-                onClick={logout}
+                className={`mm-item${page('/tableau-de-bord') ? ' is-current' : ''}`}
+                onClick={() => go('/tableau-de-bord')}
               >
-                <span className="mm-icon">🚪</span>
+                Tableau de bord
+              </button>
+
+              <p className="mm-section">Cycles</p>
+              {cycles.map((c) => {
+                const deplie = ouvert === c.slug
+                return (
+                  <div key={c.code} className="mm-group">
+                    <button
+                      type="button"
+                      className={`mm-item mm-toggle${slugActuel === c.slug ? ' is-current-soft' : ''}`}
+                      aria-expanded={deplie}
+                      onClick={() => setOuvert(deplie ? '' : c.slug)}
+                    >
+                      {c.nom}
+                      <i className={`mm-chevron${deplie ? ' is-up' : ''}`} aria-hidden="true" />
+                    </button>
+                    {deplie && (
+                      <div className="mm-sub">
+                        <button
+                          type="button"
+                          className={`mm-subitem${slugActuel === c.slug && vueActuelle === 'apprentissage' ? ' is-current' : ''}`}
+                          onClick={() => go(`/cycle/${c.slug}?vue=apprentissage`)}
+                        >
+                          Apprentissage
+                        </button>
+                        <button
+                          type="button"
+                          className={`mm-subitem${slugActuel === c.slug && vueActuelle === 'publications' ? ' is-current' : ''}`}
+                          onClick={() => go(`/cycle/${c.slug}?vue=publications`)}
+                        >
+                          Publications
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+
+              {isStaff && <p className="mm-section">Gestion</p>}
+              {isStaff && (
+                <button
+                  type="button"
+                  className={`mm-item${page('/membres') ? ' is-current' : ''}`}
+                  onClick={() => go('/membres')}
+                >
+                  Membres
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  className={`mm-item${page('/classes') ? ' is-current' : ''}`}
+                  onClick={() => go('/classes')}
+                >
+                  Classes
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  className={`mm-item${page('/qr-carte') ? ' is-current' : ''}`}
+                  onClick={() => go('/qr-carte')}
+                >
+                  QR des cartes
+                </button>
+              )}
+            </nav>
+
+            <div className="mm-bottom">
+              <button type="button" className="mm-item mm-logout" onClick={logout}>
                 Déconnexion
               </button>
               <p className="mm-foot">Complexe scolaire Angola Libre</p>

@@ -3,9 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import {
   Alert,
-  AppBar,
   Box,
   Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Container,
   IconButton,
   Paper,
@@ -16,12 +19,12 @@ import {
   TableHead,
   TableRow,
   TextField,
-  Toolbar,
   Typography,
 } from '@mui/material'
 import DeleteIcon from '@mui/icons-material/Delete'
 import api from '../api/client'
-import MobileMenu from '../components/MobileMenu'
+import Fab from '../components/Fab'
+import TopBar from '../components/TopBar'
 
 interface Classe {
   id: number
@@ -35,6 +38,7 @@ export default function Classes() {
   const [nom, setNom] = useState('')
   const [niveau, setNiveau] = useState('')
   const [error, setError] = useState('')
+  const [ouvert, setOuvert] = useState(false)
   const navigate = useNavigate()
   const role = localStorage.getItem('role')
   const canWrite = role === 'ADMIN'
@@ -43,11 +47,6 @@ export default function Classes() {
   const clearSession = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('role')
-  }
-
-  const logout = () => {
-    clearSession()
-    navigate('/')
   }
 
   const load = async () => {
@@ -75,6 +74,7 @@ export default function Classes() {
       await api.post('/classes', { nom, niveau })
       setNom('')
       setNiveau('')
+      setOuvert(false)
       load()
     } catch {
       setError('Création impossible')
@@ -93,25 +93,7 @@ export default function Classes() {
 
   return (
     <Box sx={{ minHeight: '100dvh', background: 'linear-gradient(180deg, #eef4ff 0%, #f7faff 45%, #ffffff 100%)' }}>
-      <AppBar position="static" sx={{ background: 'linear-gradient(135deg, #071a4d 0%, #0b2a8a 60%, #1236b8 100%)' }}>
-        <Toolbar sx={{ gap: 1 }}>
-          <Typography variant="h6" noWrap sx={{ flexGrow: 1, cursor: 'pointer' }} onClick={() => navigate('/tableau-de-bord')}>
-            🎓 Angola Libre
-          </Typography>
-          <Button
-            color="inherit"
-            sx={{ display: { xs: 'none', sm: 'inline-flex' }, textTransform: 'none' }}
-            onClick={() => navigate('/tableau-de-bord')}
-          >
-            Tableau de bord
-          </Button>
-          <Typography sx={{ display: { xs: 'none', sm: 'block' }, mr: 1 }}>{role}</Typography>
-          <Button color="inherit" sx={{ display: { xs: 'none', sm: 'inline-flex' } }} onClick={logout}>
-            Déconnexion
-          </Button>
-          <MobileMenu current="classes" role={role ?? ''} onLogout={logout} variant="dark" />
-        </Toolbar>
-      </AppBar>
+      <TopBar />
       <Container sx={{ py: { xs: 2, sm: 4 }, px: { xs: 1.5, sm: 3 } }}>
         <Typography variant="h5" sx={{ fontWeight: 800, color: '#071a4d' }}>
           Gestion des classes
@@ -124,32 +106,23 @@ export default function Classes() {
             {error}
           </Alert>
         )}
+        {canWrite && <Fab label="Ajouter une classe" onClick={() => setOuvert(true)} />}
         {canWrite && (
-          <Paper sx={{ p: 2, mb: 3 }}>
+          <Dialog open={ouvert} onClose={() => setOuvert(false)} fullWidth maxWidth="xs">
             <form onSubmit={handleCreate}>
-              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                <TextField
-                  label="Nom"
-                  size="small"
-                  value={nom}
-                  onChange={(e) => setNom(e.target.value)}
-                  required
-                  sx={{ flex: '1 1 160px' }}
-                />
-                <TextField
-                  label="Niveau"
-                  size="small"
-                  value={niveau}
-                  onChange={(e) => setNiveau(e.target.value)}
-                  required
-                  sx={{ flex: '1 1 160px' }}
-                />
-                <Button type="submit" variant="contained" sx={{ minHeight: 40, width: { xs: '100%', sm: 'auto' } }}>
+              <DialogTitle>Nouvelle classe</DialogTitle>
+              <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
+                <TextField label="Nom" size="small" value={nom} onChange={(e) => setNom(e.target.value)} required autoFocus />
+                <TextField label="Niveau" size="small" value={niveau} onChange={(e) => setNiveau(e.target.value)} required />
+              </DialogContent>
+              <DialogActions sx={{ px: 3, pb: 2 }}>
+                <Button onClick={() => setOuvert(false)}>Annuler</Button>
+                <Button type="submit" variant="contained">
                   Ajouter
                 </Button>
-              </Box>
+              </DialogActions>
             </form>
-          </Paper>
+          </Dialog>
         )}
         <Paper sx={{ overflow: 'hidden' }}>
           <TableContainer>

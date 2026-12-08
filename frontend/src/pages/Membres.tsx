@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import api from '../api/client'
-import MobileMenu from '../components/MobileMenu'
+import TopBar from '../components/TopBar'
 import { cycleByCode } from '../cycles'
 import './Dashboard.css'
 import './Membres.css'
@@ -50,8 +49,6 @@ function vuIl(iso: string | null) {
 }
 
 export default function Membres() {
-  const navigate = useNavigate()
-  const role = localStorage.getItem('role') ?? ''
   const [data, setData] = useState<Reponse | null>(null)
   const [erreur, setErreur] = useState('')
   const [filtre, setFiltre] = useState('')
@@ -75,13 +72,6 @@ export default function Membres() {
     return () => window.clearInterval(timer)
   }, [charger])
 
-  const logout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('role')
-    localStorage.removeItem('cycle')
-    navigate('/')
-  }
-
   const liste = useMemo(() => {
     const terme = saisie.trim().toLowerCase()
     return (data?.membres ?? []).filter(
@@ -94,26 +84,7 @@ export default function Membres() {
       <div className="db-orb db-orb-a" />
       <div className="db-orb db-orb-b" />
 
-      <header className="db-nav">
-        <div className="db-nav-top">
-          <button className="db-brand" onClick={() => navigate('/')}>
-            🎓 Angola Libre
-          </button>
-          <div className="db-nav-right">
-            <span className="db-role">{roleLabels[role] ?? role}</span>
-            <button className="db-logout" onClick={logout}>
-              Déconnexion
-            </button>
-            <MobileMenu current="membres" role={role} onLogout={logout} variant="dark" />
-          </div>
-        </div>
-        <nav className="db-tabs">
-          <button className="db-tab" onClick={() => navigate('/tableau-de-bord')}>
-            Tableau de bord
-          </button>
-          <button className="db-tab db-tab-active">Membres</button>
-        </nav>
-      </header>
+      <TopBar />
 
       <main className="db-main mb-main">
         <h1 className="mb-title">Membres</h1>

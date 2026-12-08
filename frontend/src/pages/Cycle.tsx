@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import api from '../api/client'
 import Apprentissage from '../components/Apprentissage'
 import CycleIcon from '../components/CycleIcon'
-import MobileMenu from '../components/MobileMenu'
+import Fab from '../components/Fab'
+import TopBar from '../components/TopBar'
 import { cycleByCode, cycleBySlug, cycles } from '../cycles'
 import './Dashboard.css'
 import './Cycle.css'
@@ -69,11 +70,13 @@ function messageFrom(err: unknown, fallback: string) {
 
 export default function Cycle() {
   const { slug } = useParams()
+  const [params] = useSearchParams()
   const navigate = useNavigate()
   const cycle = cycleBySlug(slug)
   const role = localStorage.getItem('role') ?? ''
   const myCycle = cycleByCode(localStorage.getItem('cycle'))
-  const [vue, setVue] = useState<'apprendre' | 'publications'>('apprendre')
+  const vue: 'apprendre' | 'publications' = params.get('vue') === 'publications' ? 'publications' : 'apprendre'
+  const [composing, setComposing] = useState(false)
   const [items, setItems] = useState<Publication[] | null>(null)
   const [error, setError] = useState('')
   const [contenu, setContenu] = useState('')
@@ -102,20 +105,12 @@ export default function Cycle() {
 
   useEffect(() => {
     setItems(null)
-    setVue('apprendre')
     load()
   }, [load])
 
   if (!cycle) return null
 
   const canPublish = role === 'ELEVE' && myCycle?.code === cycle.code
-
-  const logout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('role')
-    localStorage.removeItem('cycle')
-    navigate('/')
-  }
 
   const reset = () => {
     setContenu('')
@@ -146,6 +141,7 @@ export default function Cycle() {
         ...(image ? { image } : {}),
       })
       reset()
+      setComposing(false)
       load()
     } catch (err) {
       setFormError(messageFrom(err, 'Publication impossible'))
@@ -164,7 +160,7 @@ export default function Cycle() {
       localStorage.setItem('cycle', data.cycle ?? '')
       setVersion((v) => v + 1)
       const cible = cycleByCode(data.cycle)
-      if (cible) navigate(`/cycle/${cible.slug}`)
+      if (cible) navigate(`/cycle/${cible.slug}?vue=publications`)
     } catch (err) {
       setChoixErreur(messageFrom(err, 'Impossible de choisir ce cycle'))
     } finally {
@@ -187,77 +183,20 @@ export default function Cycle() {
       <div className="db-orb db-orb-a" />
       <div className="db-orb db-orb-b" />
 
-      <header className="db-nav">
-        <div className="db-nav-top">
-          <button className="db-brand" onClick={() => navigate('/')}>
-            🎓 Angola Libre
-          </button>
-          <div className="db-nav-right">
-            <span className="db-role">{roleLabels[role] ?? role}</span>
-            <button className="db-logout" onClick={logout}>
-              Déconnexion
-            </button>
-            <MobileMenu current="apprentissage" role={role} onLogout={logout} variant="dark" />
-          </div>
-        </div>
-        <nav className="db-tabs">
-          <button className="db-tab" onClick={() => navigate('/tableau-de-bord')}>
-            Tableau de bord
-          </button>
-          <button className="db-tab db-tab-active">{cycle.nom}</button>
-        </nav>
-      </header>
+      <TopBar />
 
       <main className="db-main cy-main">
-        <button className="cy-back" onClick={() => navigate('/tableau-de-bord')}>
-          ← Tableau de bord
-        </button>
-
         <section className="cy-head">
           <span className="cy-badge">
             <CycleIcon code={cycle.code} />
           </span>
           <div>
             <h1>{cycle.nom}</h1>
-            <p>{cycle.desc}</p>
+            <p>
+              {vue === 'publications' ? 'Publications' : 'Apprentissage'} · {cycle.desc}
+            </p>
           </div>
         </section>
-
-        <div className="cy-cycles" role="tablist" aria-label="Choisir un cycle">
-          {cycles.map((c) => (
-            <button
-              key={c.code}
-              type="button"
-              role="tab"
-              aria-selected={c.code === cycle.code}
-              className={`cy-cycle${c.code === cycle.code ? ' is-active' : ''}`}
-              onClick={() => navigate(`/cycle/${c.slug}`)}
-            >
-              {c.nom}
-            </button>
-          ))}
-        </div>
-
-        <div className="cy-switch" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={vue === 'apprendre'}
-            className={`cy-switch-btn${vue === 'apprendre' ? ' is-active' : ''}`}
-            onClick={() => setVue('apprendre')}
-          >
-            📚 Apprentissage
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={vue === 'publications'}
-            className={`cy-switch-btn${vue === 'publications' ? ' is-active' : ''}`}
-            onClick={() => setVue('publications')}
-          >
-            ✏️ Publications
-          </button>
-        </div>
 
         {vue === 'apprendre' && <Apprentissage cycle={cycle.code} />}
 
@@ -281,50 +220,8 @@ export default function Cycle() {
         {role === 'ELEVE' && myCycle && myCycle.code !== cycle.code && (
           <div className="cy-info">
             Vous publiez dans votre cycle : <b>{myCycle.nom}</b>.{' '}
-            <button onClick={() => navigate(`/cycle/${myCycle.slug}`)}>Y aller</button>
+            <button onClick={() => navigate(`/cycle/${myCycle.slug}?vue=publications`)}>Y aller</button>
           </div>
-        )}
-
-        {canPublish && (
-          <form className="db-card cy-form" onSubmit={submit}>
-            <div className="cy-compose">
-              <textarea
-                value={contenu}
-                onChange={(e) => setContenu(e.target.value)}
-                maxLength={3000}
-                rows={contenu ? 4 : 2}
-                placeholder="Quoi de neuf ? Écrivez quelque chose..."
-                aria-label="Votre publication"
-              />
-            </div>
-
-            <input ref={fileRef} type="file" accept="image/*" onChange={pickImage} hidden />
-            {image && (
-              <div className="cy-preview">
-                <img src={image} alt="Aperçu de la photo" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImage(null)
-                    if (fileRef.current) fileRef.current.value = ''
-                  }}
-                >
-                  Retirer la photo
-                </button>
-              </div>
-            )}
-
-            {formError && <div className="db-error">{formError}</div>}
-
-            <div className="cy-actions">
-              <button type="button" className="cy-add-photo" onClick={() => fileRef.current?.click()}>
-                🖼️ {image ? 'Changer la photo' : 'Photo / Galerie'}
-              </button>
-              <button type="submit" className="cy-publish" disabled={sending || (!contenu.trim() && !image)}>
-                {sending ? 'Publication...' : 'Publier'}
-              </button>
-            </div>
-          </form>
         )}
 
         {error && <div className="db-error">{error}</div>}
@@ -366,6 +263,58 @@ export default function Cycle() {
             </article>
           ))}
         </div>
+
+        {canPublish && <Fab label="Ajouter une publication" onClick={() => setComposing(true)} />}
+
+        {canPublish && composing && (
+          <div className="cy-sheet" role="dialog" aria-modal="true" aria-label="Nouvelle publication" onClick={() => setComposing(false)}>
+            <form className="cy-sheet-box" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
+              <div className="cy-sheet-head">
+                <h2>Nouvelle publication</h2>
+                <button type="button" className="cy-sheet-close" onClick={() => setComposing(false)}>
+                  Fermer
+                </button>
+              </div>
+
+              <textarea
+                value={contenu}
+                onChange={(e) => setContenu(e.target.value)}
+                maxLength={3000}
+                rows={4}
+                placeholder="Quoi de neuf ? Écrivez quelque chose..."
+                aria-label="Votre publication"
+                autoFocus
+              />
+
+              <input ref={fileRef} type="file" accept="image/*" onChange={pickImage} hidden />
+              {image && (
+                <div className="cy-preview">
+                  <img src={image} alt="Aperçu de la photo" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImage(null)
+                      if (fileRef.current) fileRef.current.value = ''
+                    }}
+                  >
+                    Retirer la photo
+                  </button>
+                </div>
+              )}
+
+              {formError && <div className="db-error">{formError}</div>}
+
+              <div className="cy-actions">
+                <button type="button" className="cy-add-photo" onClick={() => fileRef.current?.click()}>
+                  {image ? 'Changer la photo' : 'Photo / Galerie'}
+                </button>
+                <button type="submit" className="cy-publish" disabled={sending || (!contenu.trim() && !image)}>
+                  {sending ? 'Publication...' : 'Publier'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
           </>
         )}
 

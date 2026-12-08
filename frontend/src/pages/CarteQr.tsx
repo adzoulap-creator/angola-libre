@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import QRCode from 'qrcode'
 import api from '../api/client'
+import TopBar from '../components/TopBar'
 import './Install.css'
 
 export default function CarteQr() {
-  const navigate = useNavigate()
   const [qr, setQr] = useState('')
   const [error, setError] = useState('')
   const origin = window.location.origin
@@ -43,11 +42,7 @@ export default function CarteQr() {
       <div className="ins-orb ins-orb-a" />
       <div className="ins-orb ins-orb-b" />
 
-      <header className="ins-top">
-        <button className="ins-back" onClick={() => navigate('/tableau-de-bord')}>
-          ← Tableau de bord
-        </button>
-      </header>
+      <TopBar />
 
       <main className="ins-main ins-main-one">
         <section className="ins-card ins-qr">

@@ -75,7 +75,7 @@ export function BookCard({ livre, onRead }: { livre: Livre; onRead: (l: Livre) =
   return (
     <button type="button" className="ap-book ap-book-btn" onClick={() => onRead(livre)}>
       <span className="ap-cover">
-        {livre.couverture ? <img src={livre.couverture} alt="" loading="lazy" /> : <span className="ap-nocover">📖</span>}
+        {livre.couverture ? <img src={livre.couverture} alt="" loading="lazy" /> : <span className="ap-nocover">Doc</span>}
       </span>
       <span className="ap-book-text">
         <b>{livre.titre}</b>

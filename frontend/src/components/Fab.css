@@ -1,8 +1,8 @@
-:root body.has-ifab {
-  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+:root body.has-fab {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
 
-.ifab {
+.fab {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
@@ -10,51 +10,52 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 52px;
-  padding: 12px 22px 12px 16px;
+  min-height: 58px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 24px 12px 16px;
   border: 0;
   border-radius: 999px;
   background: linear-gradient(135deg, #fbbf24, #f59e0b);
   color: #0b1f5c;
   font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
   cursor: pointer;
   box-shadow:
     0 14px 30px rgba(3, 14, 50, 0.45),
     0 0 0 0 rgba(251, 191, 36, 0.6);
   animation:
-    ifab-in 0.5s ease backwards 0.6s,
-    ifab-pulse 2.4s ease-out infinite 1.4s;
+    fab-in 0.5s ease backwards 0.3s,
+    fab-pulse 2.4s ease-out infinite 1.4s;
   -webkit-tap-highlight-color: transparent;
 }
 
-.ifab:hover {
+.fab:hover {
   transform: translateY(-3px);
 }
 
-.ifab:active {
+.fab:active {
   transform: scale(0.97);
 }
 
-.ifab-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
+.fab-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 3px;
+  box-sizing: border-box;
   border-radius: 50%;
   background: rgba(11, 31, 92, 0.12);
-  font-size: 17px;
 }
 
-@keyframes ifab-in {
+@keyframes fab-in {
   from {
     opacity: 0;
     transform: translateY(24px);
   }
 }
 
-@keyframes ifab-pulse {
+@keyframes fab-pulse {
   70% {
     box-shadow:
       0 14px 30px rgba(3, 14, 50, 0.45),
@@ -67,16 +68,15 @@
   }
 }
 
-@media (max-width: 480px) {
-  .ifab {
-    left: max(16px, env(safe-area-inset-left));
-    right: max(16px, env(safe-area-inset-right));
-    justify-content: center;
+@media (min-width: 900px) {
+  .fab {
+    right: 32px;
+    bottom: 32px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ifab {
+  .fab {
     animation: none;
   }
 }

@@ -1,13 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  getDeferredPrompt,
-  isStandalone,
-  onPwaChange,
-  promptInstall,
-  wasInstalled,
-} from '../pwa'
-import './InstallFab.css'
+import { getDeferredPrompt, isStandalone, onPwaChange, promptInstall, wasInstalled } from '../pwa'
+import Fab from './Fab'
 
 export default function InstallFab() {
   const navigate = useNavigate()
@@ -15,14 +9,7 @@ export default function InstallFab() {
 
   useEffect(() => onPwaChange(() => setTick((t) => t + 1)), [])
 
-  const visible = !isStandalone() && !wasInstalled()
-
-  useEffect(() => {
-    document.body.classList.toggle('has-ifab', visible)
-    return () => document.body.classList.remove('has-ifab')
-  }, [visible])
-
-  if (!visible) return null
+  if (isStandalone() || wasInstalled()) return null
 
   const handleClick = async () => {
     if (getDeferredPrompt()) {
@@ -32,10 +19,5 @@ export default function InstallFab() {
     }
   }
 
-  return (
-    <button type="button" className="ifab" onClick={handleClick}>
-      <span className="ifab-icon">📲</span>
-      Installer l'application
-    </button>
-  )
+  return <Fab icon="download" label="Installer l'application" onClick={handleClick} />
 }

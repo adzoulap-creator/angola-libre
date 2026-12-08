@@ -214,7 +214,7 @@ export default function Scan({ onUnlocked }: Props) {
                 QR code invalide. Scannez le QR code situé au dos de votre carte scolaire.
               </div>
               <button className="sc-primary" onClick={startCamera}>
-                📷 Scanner à nouveau
+                Scanner à nouveau
               </button>
             </>
           )}
@@ -237,7 +237,7 @@ export default function Scan({ onUnlocked }: Props) {
                 code avec l'appareil photo de votre téléphone.
               </div>
               <button className="sc-primary" onClick={startCamera}>
-                📷 Réessayer
+                Réessayer
               </button>
             </>
           )}
@@ -252,7 +252,7 @@ export default function Scan({ onUnlocked }: Props) {
           {status === 'idle' && (
             <>
               <button className="sc-primary" onClick={startCamera}>
-                📷 Scanner le QR code
+                Scanner le QR code
               </button>
               <p className="sc-help">
                 Vous pouvez aussi utiliser l'appareil photo de votre téléphone : l'application

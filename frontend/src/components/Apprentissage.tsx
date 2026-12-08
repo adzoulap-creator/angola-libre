@@ -68,7 +68,7 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
             className={`ap-mode-btn${mode === 'cours' ? ' is-active' : ''}`}
             onClick={() => setMode('cours')}
           >
-            📘 Cours
+            Cours
           </button>
           <button
             type="button"
@@ -77,7 +77,7 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
             className={`ap-mode-btn${mode === 'examen' ? ' is-active' : ''}`}
             onClick={() => setMode('examen')}
           >
-            🎓 Examens {examen}
+            Examens {examen}
           </button>
         </div>
       )}
