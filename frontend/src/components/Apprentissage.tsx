@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Illustration, Livre, Video } from './ApprentissageParts'
 import Contenu from './Contenu'
+import LecteurYT from './LecteurYT'
 import type { CycleCode } from '../cycles'
 import './Apprentissage.css'
 
@@ -171,13 +172,7 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
                 </div>
               </div>
               <div className={`ap-player${paysage ? ' is-land' : ''}`} ref={playerRef}>
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(lecteur.id)}?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=fr`}
-                  title={lecteur.titre}
-                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  referrerPolicy="strict-origin-when-cross-origin"
-                />
+                <LecteurYT key={lecteur.id} id={lecteur.id} titre={lecteur.titre} />
                 {paysage && (
                   <button type="button" className="ap-land-exit" onClick={quitterPaysage} aria-label="Revenir en vertical">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
