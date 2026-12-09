@@ -63,6 +63,7 @@ export default function Contenu({
   const [recherche, setRecherche] = useState('')
   const [annee, setAnnee] = useState('')
   const [matiere, setMatiere] = useState('')
+  const [choix, setChoix] = useState(false)
   const [onglet, setOnglet] = useState<Onglet>('tout')
   const [apercu, setApercu] = useState<Reponse | null>(null)
   const [chargement, setChargement] = useState(false)
@@ -143,6 +144,15 @@ export default function Contenu({
     setRecherche('')
   }
 
+  useEffect(() => {
+    if (!choix) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setChoix(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [choix])
+
   const erreurs = apercu ? Object.values(apercu.erreurs).filter(Boolean) : []
   const vide = apercu && !apercu.videos.length && !apercu.documents.length && !apercu.images.length
 
@@ -185,22 +195,49 @@ export default function Contenu({
         </label>
       )}
 
-      <div className="ap-chips" role="group" aria-label="Matières">
-        <button type="button" aria-pressed={matiere === ''} className={`ap-chip${matiere === '' ? ' is-active' : ''}`} onClick={() => setMatiere('')}>
-          Toutes
+      <div className="ap-matiere-row">
+        <button type="button" className={`ap-matiere-btn${matiere ? ' is-set' : ''}`} onClick={() => setChoix(true)} aria-haspopup="dialog">
+          <span>Matière :</span>
+          <b>{matiere || 'Toutes'}</b>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
-        {matieres.map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={matiere === m}
-            className={`ap-chip${matiere === m ? ' is-active' : ''}`}
-            onClick={() => setMatiere(matiere === m ? '' : m)}
-          >
-            {m}
+        {matiere && (
+          <button type="button" className="ap-matiere-x" onClick={() => setMatiere('')} aria-label="Retirer la matière">
+            ✕
           </button>
-        ))}
+        )}
       </div>
+
+      {choix && (
+        <div className="ap-sheet" role="dialog" aria-modal="true" aria-label="Choisir une matière" onClick={() => setChoix(false)}>
+          <div className="ap-sheet-box" onClick={(e) => e.stopPropagation()}>
+            <div className="ap-sheet-head">
+              <b>Choisir une matière</b>
+              <button type="button" onClick={() => setChoix(false)} aria-label="Fermer">
+                ✕
+              </button>
+            </div>
+            <div className="ap-sheet-list">
+              {['', ...matieres].map((m) => (
+                <button
+                  key={m || 'toutes'}
+                  type="button"
+                  className={`ap-sheet-item${matiere === m ? ' is-active' : ''}`}
+                  aria-pressed={matiere === m}
+                  onClick={() => {
+                    setMatiere(m)
+                    setChoix(false)
+                  }}
+                >
+                  {m || 'Toutes les matières'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="ap-tabs" role="tablist">
         {onglets.map((o) => (
