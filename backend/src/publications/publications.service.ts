@@ -64,8 +64,17 @@ export class PublicationsService {
     if (!user) {
       throw new NotFoundException('Compte introuvable');
     }
-    if (!user.cycle) {
-      throw new BadRequestException("Votre compte n'a pas de cycle. Contactez l'administration.");
+    let cycle: Cycle | null = null;
+    if (user.role === 'ELEVE') {
+      cycle = (user.cycle as Cycle | null) ?? null;
+      if (!cycle) {
+        throw new BadRequestException("Votre compte n'a pas de cycle. Choisissez votre cycle.");
+      }
+    } else {
+      cycle = (dto.cycle as Cycle | undefined) ?? null;
+      if (!cycle) {
+        throw new BadRequestException('Choisissez le cycle de la publication');
+      }
     }
     const titre = (dto.titre ?? '').trim();
     const contenu = (dto.contenu ?? '').trim();
@@ -77,7 +86,7 @@ export class PublicationsService {
         titre,
         contenu,
         image: dto.image ?? null,
-        cycle: user.cycle,
+        cycle,
         auteurId: user.id,
       },
     });

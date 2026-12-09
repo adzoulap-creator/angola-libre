@@ -25,28 +25,67 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
   const playerRef = useRef<HTMLDivElement>(null)
   const [paysage, setPaysage] = useState(false)
 
-  const agrandir = async () => {
-    if (!playerRef.current) return
+  const natif = useRef(false)
 
-    if (!document.fullscreenElement) {
-      await playerRef.current.requestFullscreen()
-    } else {
-      await document.exitFullscreen()
+  const verrou = () => screen.orientation as unknown as { lock?: (o: string) => Promise<void>; unlock?: () => void }
+
+  const agrandir = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await playerRef.current?.requestFullscreen()
+    } catch {
+      return
     }
   }
+
+  const quitterPaysage = useCallback(() => {
+    natif.current = false
+    try {
+      verrou().unlock?.()
+    } catch {
+      natif.current = false
+    }
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+    setPaysage(false)
+  }, [])
 
   const tourner = async () => {
+    if (paysage) {
+      quitterPaysage()
+      return
+    }
+    setPaysage(true)
     try {
-      if (!paysage) {
-        await screen.orientation.lock('landscape')
-      } else {
-        screen.orientation.unlock()
+      if (playerRef.current && document.fullscreenEnabled && !document.fullscreenElement) {
+        await playerRef.current.requestFullscreen()
+        natif.current = true
       }
-      setPaysage(!paysage)
     } catch {
-      alert("La rotation n'est pas prise en charge par ce navigateur.")
+      natif.current = false
+    }
+    try {
+      const o = verrou()
+      if (!o.lock) throw new Error('lock')
+      await o.lock('landscape')
+    } catch {
+      if (natif.current && document.fullscreenElement) {
+        natif.current = false
+        await document.exitFullscreen().catch(() => undefined)
+      }
     }
   }
+
+  useEffect(() => {
+    const onFs = () => {
+      if (!document.fullscreenElement && natif.current) quitterPaysage()
+    }
+    document.addEventListener('fullscreenchange', onFs)
+    return () => document.removeEventListener('fullscreenchange', onFs)
+  }, [quitterPaysage])
+
+  useEffect(() => {
+    if (!lecteur) quitterPaysage()
+  }, [lecteur, quitterPaysage])
 
   const examen = cycle === 'LYCEE' ? 'BAC' : cycle === 'COLLEGE' ? 'BEPC' : undefined
 
@@ -119,36 +158,52 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
       />
 
       {lecteur && (
-        <div className="ap-modal" role="dialog" aria-modal="true" aria-label={lecteur.titre} onClick={() => setLecteur(null)}>
-          <div className="ap-modal-box" ref={boite} onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="ap-modal-close" onClick={() => setLecteur(null)} aria-label="Fermer">
-              ✕
-            </button>
-           <div className="ap-player" ref={playerRef}>
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(lecteur.id)}?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=fr`}
-                title={lecteur.titre}
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
-
-              <div className="ap-player-actions">
-                <button type="button" onClick={agrandir} title="Plein écran">
-                  ⛶
+        <div className="ap-modal ap-modal-video" role="dialog" aria-modal="true" aria-label={lecteur.titre}>
+          <div className="ap-modal-box ap-box-video" ref={boite}>
+            <div className="ap-stage">
+              <div className="ap-vbar">
+                <button type="button" className="ap-back" onClick={() => setLecteur(null)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  Retour
                 </button>
-
-                <button type="button" onClick={tourner} title="Rotation">
-                  ↻
-                </button>
+                <div className="ap-vbar-actions">
+                  <button type="button" className="ap-act ap-act-rotate" onClick={tourner} aria-label="Pivoter la vidéo">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <path d="M19 6a5 5 0 0 1 2 4M21 10l-2.2-.4M21 10l.6-2.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                  <button type="button" className="ap-act" onClick={agrandir} aria-label="Plein écran">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                </div>
               </div>
-
+              <div className={`ap-player${paysage ? ' is-land' : ''}`} ref={playerRef}>
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(lecteur.id)}?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=fr`}
+                  title={lecteur.titre}
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                />
+                {paysage && (
+                  <button type="button" className="ap-land-exit" onClick={quitterPaysage} aria-label="Revenir en vertical">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="ap-modal-info">
+            <div className="ap-modal-info ap-vinfo">
               <b>{lecteur.titre}</b>
               <small>{lecteur.chaine}</small>
             </div>
-            <div className="ap-similar">
+            <div className="ap-similar ap-vsimilar">
               <h3>Vidéos similaires</h3>
               <Similaires video={lecteur} onOpen={ouvrir} />
             </div>

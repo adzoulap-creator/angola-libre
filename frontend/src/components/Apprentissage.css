@@ -403,26 +403,6 @@
   border: 0;
 }
 
-.ap-player-actions {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 5;
-  display: flex;
-  gap: 8px;
-}
-
-.ap-player-actions button {
-  width: 38px;
-  height: 38px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.7);
-  color: white;
-  font-size: 23px;
-  cursor: pointer;
-}
-
 .ap-photo {
   width: 100%;
   max-height: 70vh;
@@ -711,37 +691,217 @@
   border: 0;
 }
 
+.ap-modal-video {
+  padding: 0;
+  place-items: stretch;
+  background: #050b24;
+}
+
+.ap-box-video {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  gap: 0;
+  align-content: start;
+  border-radius: 0;
+  background: #050b24;
+  color: #fff;
+  overscroll-behavior: contain;
+}
+
+.ap-stage {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #050b24;
+}
+
+.ap-vbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.ap-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 14px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ap-back svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ap-vbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ap-act {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+
+.ap-act svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ap-act-rotate {
+  display: none;
+  background: linear-gradient(145deg, #ffc83d, #f59e0b);
+  color: #071a4d;
+}
+
 .ap-player {
   position: relative;
+  width: 100%;
+  max-height: 78vh;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 0;
+  background: #000;
+}
+
+.ap-player iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 
 .ap-player:fullscreen {
   width: 100vw;
   height: 100vh;
-  background: #000;
+  max-height: none;
+  aspect-ratio: auto;
 }
 
-.ap-player:fullscreen iframe {
-  width: 100%;
-  height: 100%;
+.ap-player.is-land {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 400;
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  aspect-ratio: auto;
 }
 
-.ap-player-actions {
+.ap-land-exit {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 10;
-  display: flex;
-  gap: 8px;
+  left: 10px;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
 }
 
-.ap-player-actions button {
-  width: 40px;
-  height: 40px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.7);
-  color: white;
-  font-size: 24px;
-  cursor: pointer;
+.ap-land-exit svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ap-vinfo {
+  padding: 14px 16px 4px;
+}
+
+.ap-vinfo b {
+  color: #fff;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.ap-vinfo small {
+  color: #9fb2e6;
+}
+
+.ap-vsimilar {
+  padding: 14px 16px 28px;
+  border-top: 0;
+}
+
+.ap-vsimilar h3 {
+  margin: 0;
+  color: #fff;
+}
+
+.ap-box-video .ap-video-title {
+  color: #fff;
+}
+
+.ap-box-video .ap-video-meta,
+.ap-box-video .ap-state {
+  color: #9fb2e6;
+}
+
+@media (orientation: portrait) {
+  .ap-player.is-land {
+    width: 100vh;
+    height: 100vw;
+    transform-origin: top left;
+    transform: rotate(90deg) translateY(-100%);
+  }
+}
+
+@supports (height: 100dvh) {
+  .ap-player.is-land {
+    width: 100dvw;
+    height: 100dvh;
+  }
+
+  @media (orientation: portrait) {
+    .ap-player.is-land {
+      width: 100dvh;
+      height: 100dvw;
+    }
+  }
+}
+
+@media (max-width: 820px), (pointer: coarse) {
+  .ap-act-rotate {
+    display: grid;
+  }
+}
+
+@media (min-width: 821px) {
+  .ap-stage {
+    display: contents;
+  }
+
+  .ap-vbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #050b24;
+  }
 }

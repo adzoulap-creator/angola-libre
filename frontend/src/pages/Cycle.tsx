@@ -89,6 +89,7 @@ export default function Cycle() {
   const [choixErreur, setChoixErreur] = useState('')
 
   const code = cycle?.code
+  const canPublish = !!cycle && (role !== 'ELEVE' || myCycle?.code === cycle.code)
 
   useEffect(() => {
     if (!cycle) navigate('/tableau-de-bord', { replace: true })
@@ -136,6 +137,7 @@ export default function Cycle() {
     setSending(true)
     try {
       await api.post('/publications', {
+        ...(role !== 'ELEVE' ? { cycle: code } : {}),
         ...(contenu.trim() ? { contenu: contenu.trim() } : {}),
         ...(image ? { image } : {}),
       })

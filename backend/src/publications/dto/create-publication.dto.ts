@@ -1,4 +1,5 @@
-import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { CYCLES } from '../../auth/dto/register.dto';
 
 export class CreatePublicationDto {
   @IsOptional()
@@ -10,6 +11,10 @@ export class CreatePublicationDto {
   @IsString({ message: 'Texte invalide' })
   @MaxLength(3000, { message: 'Le texte ne doit pas dépasser 3000 caractères' })
   contenu?: string;
+
+  @IsOptional()
+  @IsIn(CYCLES, { message: 'Cycle invalide' })
+  cycle?: string;
 
   @IsOptional()
   @IsString()
