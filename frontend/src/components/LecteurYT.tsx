@@ -62,11 +62,11 @@ const heure = (t: number) => {
   return `${m}:${String(s % 60).padStart(2, '0')}`
 }
 
-export default function LecteurYT({ id, titre }: { id: string; titre: string }) {
+export default function LecteurYT({ id, titre, vignette }: { id: string; titre: string; vignette?: string }) {
   const cadre = useRef<HTMLDivElement>(null)
   const joueur = useRef<Joueur | null>(null)
   const [pret, setPret] = useState(false)
-  const [enCours, setEnCours] = useState(true)
+  const [enCours, setEnCours] = useState(false)
   const [temps, setTemps] = useState(0)
   const [duree, setDuree] = useState(0)
   const [secours, setSecours] = useState(false)
@@ -158,7 +158,22 @@ export default function LecteurYT({ id, titre }: { id: string; titre: string }) 
 
   return (
     <div className="yt">
-      <div className="yt-frame" ref={cadre} />
+      <div className="yt-frame">
+        <div className="yt-hote" ref={cadre} />
+        {enCours && temps < 5 && <div className="yt-masque" />}
+        {enCours ? (
+          <button type="button" className="yt-bouclier" onClick={basculer} aria-label="Pause" />
+        ) : (
+          <button type="button" className="yt-affiche" onClick={basculer} disabled={!pret} aria-label="Lecture">
+            {vignette && <img src={vignette} alt="" />}
+            <span className="yt-gros">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 5l11 7-11 7z" fill="currentColor" />
+              </svg>
+            </span>
+          </button>
+        )}
+      </div>
       <div className="yt-ctrl">
         <button type="button" className="yt-play" onClick={basculer} disabled={!pret} aria-label={enCours ? 'Pause' : 'Lecture'}>
           {enCours ? (

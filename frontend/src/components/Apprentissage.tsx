@@ -172,7 +172,7 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
                 </div>
               </div>
               <div className={`ap-player${paysage ? ' is-land' : ''}`} ref={playerRef}>
-                <LecteurYT key={lecteur.id} id={lecteur.id} titre={lecteur.titre} />
+                <LecteurYT key={lecteur.id} id={lecteur.id} titre={lecteur.titre} vignette={lecteur.vignette} />
                 {paysage && (
                   <button type="button" className="ap-land-exit" onClick={quitterPaysage} aria-label="Revenir en vertical">
                     <svg viewBox="0 0 24 24" aria-hidden="true">

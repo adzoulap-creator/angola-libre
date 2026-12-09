@@ -963,7 +963,12 @@
   background: #000;
 }
 
-.yt-frame iframe,
+.yt-hote {
+  position: absolute;
+  inset: 0;
+}
+
+.yt-hote iframe,
 .yt-secours {
   position: absolute;
   inset: 0;
@@ -1017,4 +1022,62 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: #cbd5f5;
+}
+
+.yt-masque {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 90px;
+  background: #000;
+  pointer-events: none;
+}
+
+.yt-bouclier,
+.yt-affiche {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.yt-affiche {
+  z-index: 4;
+  background: #000;
+}
+
+.yt-affiche img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.75;
+}
+
+.yt-gros {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffc83d, #f59e0b);
+  color: #071a4d;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.yt-gros svg {
+  width: 34px;
+  height: 34px;
+  margin-left: 3px;
 }
