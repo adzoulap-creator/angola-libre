@@ -905,3 +905,39 @@
     background: #050b24;
   }
 }
+
+.ap-box-video {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ap-stage {
+  position: static;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ap-stage .ap-player {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.ap-vinfo {
+  flex: none;
+  padding: 10px 16px 14px;
+}
+
+.ap-vinfo b {
+  font-size: 15px;
+}
+
+@media (min-width: 821px) {
+  .ap-vbar {
+    position: static;
+  }
+}

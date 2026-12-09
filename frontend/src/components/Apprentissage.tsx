@@ -1,20 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import api from '../api/client'
-import { FluxVideos, type Illustration, type Livre, type PageVideos, type Video } from './ApprentissageParts'
+import type { Illustration, Livre, Video } from './ApprentissageParts'
 import Contenu from './Contenu'
 import type { CycleCode } from '../cycles'
 import './Apprentissage.css'
-
-function Similaires({ video, onOpen }: { video: Video; onOpen: (v: Video) => void }) {
-  const charger = useCallback(
-    (page?: string) =>
-      api
-        .get<PageVideos>('/apprentissage/similaires', { params: { titre: video.titre, exclure: video.id, page } })
-        .then((r) => r.data),
-    [video.id, video.titre],
-  )
-  return <FluxVideos key={video.id} charger={charger} onOpen={onOpen} />
-}
 
 export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
   const [mode, setMode] = useState<'cours' | 'examen'>('cours')
@@ -202,10 +190,6 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
             <div className="ap-modal-info ap-vinfo">
               <b>{lecteur.titre}</b>
               <small>{lecteur.chaine}</small>
-            </div>
-            <div className="ap-similar ap-vsimilar">
-              <h3>Vidéos similaires</h3>
-              <Similaires video={lecteur} onOpen={ouvrir} />
             </div>
           </div>
         </div>
