@@ -107,12 +107,6 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
 
   return (
     <section className="ap">
-      <div className="ap-hero">
-        <span className="ap-hero-kicker">Apprentissage</span>
-        <h2>L'école continue à tout moment</h2>
-        <p>Cours en vidéo, documents et images, sans quitter l'application.</p>
-      </div>
-
       {examen && (
         <div className="ap-mode" role="tablist">
           <button

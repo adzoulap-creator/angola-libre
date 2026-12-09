@@ -180,9 +180,7 @@ export default function Cycle() {
   }
 
   return (
-    <div className="db">
-      <div className="db-orb db-orb-a" />
-      <div className="db-orb db-orb-b" />
+    <div className="db cy-page">
 
       <TopBar />
 
