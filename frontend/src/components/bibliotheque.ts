@@ -3,7 +3,7 @@ import type { CycleCode } from '../cycles'
 export type TypeDocument = 'SUJET' | 'CORRIGE' | 'COURS' | 'LIVRE'
 
 export interface Ressource {
-  id: number
+  id: number | string
   titre: string
   cycle: CycleCode
   matiere: string
@@ -16,6 +16,8 @@ export interface Ressource {
   couverture: string
   auteur: string
   peutSupprimer: boolean
+  externe?: boolean
+  source?: string
 }
 
 export interface PageRessources {
@@ -38,9 +40,9 @@ export const MATIERES_COURS: Record<CycleCode, string[]> = {
 }
 
 export const urlPage = (r: Ressource, n: number, largeur: number) =>
-  r.modele.replace('{n}', String(n)).replace('{w}', String(largeur))
+  r.modele.replace('{n}', String(n)).replace('{m}', String(n - 1)).replace('{w}', String(largeur))
 
 export const infosRessource = (r: Ressource) =>
-  [r.matiere, LIBELLES_TYPE[r.type], r.annee ? String(r.annee) : '', r.format === 'pdf' ? `${r.pages} page${r.pages > 1 ? 's' : ''}` : '']
+  [r.externe ? r.source ?? 'Internet' : r.matiere, r.externe ? '' : LIBELLES_TYPE[r.type], r.annee ? String(r.annee) : '', r.format === 'pdf' ? `${r.pages} page${r.pages > 1 ? 's' : ''}` : '']
     .filter(Boolean)
     .join(' · ')
