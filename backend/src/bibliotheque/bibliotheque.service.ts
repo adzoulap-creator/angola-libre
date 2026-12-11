@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateRessourceDto } from './dto/create-ressource.dto';
 import { configCloud, entetesAdmin, signer } from './cloudinary';
 import { DOSSIER_CLOUD, FORMATS_AUTORISES } from './constantes';
+import { documentsExternes, imagesExternes, type VueExterne } from './externe';
 
 interface Ressource {
   id: number;
@@ -182,8 +183,18 @@ export class BibliothequeService {
       include: { auteur: { select: { nomUtilisateur: true } } },
     })) as Ressource[];
     const suite = lignes.length > PAR_PAGE;
+    const internes = lignes.slice(0, PAR_PAGE).map((r) => this.vue(r, c.nom, user));
+    let externes: VueExterne[] = [];
+    if (f.page === 0 && !f.type) {
+      try {
+        const recherche = { q: f.q, matiere: f.matiere, cycle: f.cycle, examen: f.examen, annee: f.annee };
+        externes = f.genre === 'documents' ? await documentsExternes(recherche) : await imagesExternes(recherche);
+      } catch (e) {
+        this.journal.warn(`Sources Internet indisponibles: ${(e as Error).message}`);
+      }
+    }
     return {
-      elements: lignes.slice(0, PAR_PAGE).map((r) => this.vue(r, c.nom, user)),
+      elements: [...internes, ...externes],
       suivant: suite ? String(f.page + 1) : null,
     };
   }
