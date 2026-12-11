@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import MobileMenu from './MobileMenu'
+import { etablissement } from '../etablissement'
 import './TopBar.css'
 
 export default function TopBar() {
@@ -17,7 +18,7 @@ export default function TopBar() {
     <header className="tb">
       <div className="tb-inner">
         <button type="button" className="tb-brand" onClick={() => navigate('/tableau-de-bord')}>
-          🎓 Angola Libre
+          🎓 {etablissement.nom}
         </button>
         <MobileMenu role={role} onLogout={logout} variant="dark" />
       </div>

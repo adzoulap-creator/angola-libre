@@ -21,13 +21,13 @@
 }
 
 .mm-light {
-  border: 1px solid #dbe5f7;
+  border: 1px solid var(--c-dbe5f7);
   background: #fff;
-  box-shadow: 0 6px 14px rgba(29, 78, 216, 0.12);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--c-1d4ed8) 12%, transparent);
 }
 
 .mm-light span {
-  background: #0b2a8a;
+  background: var(--c-0b2a8a);
 }
 
 .mm-dark {
@@ -58,7 +58,7 @@
 .mm-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(7, 26, 77, 0.5);
+  background: color-mix(in srgb, var(--c-071a4d) 50%, transparent);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   opacity: 0;
@@ -79,11 +79,11 @@
   flex-direction: column;
   padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
   border-radius: 26px 0 0 26px;
-  background: linear-gradient(160deg, #ffffff 0%, #eef4ff 100%);
-  box-shadow: -24px 0 60px rgba(7, 26, 77, 0.35);
+  background: linear-gradient(160deg, #ffffff 0%, var(--c-eef4ff) 100%);
+  box-shadow: -24px 0 60px color-mix(in srgb, var(--c-071a4d) 35%, transparent);
   transform: translateX(105%);
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-  color: #0f1f46;
+  color: var(--c-0f1f46);
 }
 
 .is-open .mm-panel {
@@ -100,16 +100,16 @@
 .mm-brand {
   font-size: 19px;
   font-weight: 800;
-  color: #0b2a8a;
+  color: var(--c-0b2a8a);
 }
 
 .mm-close {
   width: 40px;
   height: 40px;
-  border: 1px solid #dbe5f7;
+  border: 1px solid var(--c-dbe5f7);
   border-radius: 50%;
   background: #fff;
-  color: #0b2a8a;
+  color: var(--c-0b2a8a);
   font-size: 16px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -120,8 +120,8 @@
   margin-bottom: 22px;
   padding: 5px 14px;
   border-radius: 999px;
-  background: #e3ecff;
-  color: #0b2a8a;
+  background: var(--c-e3ecff);
+  color: var(--c-0b2a8a);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -146,7 +146,7 @@
   border: 0;
   border-radius: 16px;
   background: transparent;
-  color: #0f1f46;
+  color: var(--c-0f1f46);
   font-family: inherit;
   font-size: 16px;
   font-weight: 600;
@@ -156,13 +156,13 @@
 }
 
 .mm-item:active {
-  background: #e3ecff;
+  background: var(--c-e3ecff);
 }
 
 .mm-item.is-current {
-  background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+  background: linear-gradient(135deg, var(--c-1d4ed8), var(--c-3b82f6));
   color: #fff;
-  box-shadow: 0 10px 22px rgba(29, 78, 216, 0.35);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--c-1d4ed8) 35%, transparent);
 }
 
 .mm-bottom {
@@ -170,19 +170,19 @@
 }
 
 .mm-logout {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--c-fee2e2);
+  color: var(--c-b91c1c);
 }
 
 .mm-logout:active {
-  background: #fecaca;
+  background: var(--c-fecaca);
 }
 
 .mm-foot {
   margin: 14px 0 0;
   text-align: center;
   font-size: 12px;
-  color: #5b6b8f;
+  color: var(--c-5b6b8f);
 }
 
 .is-open .mm-item {
@@ -210,7 +210,7 @@
 
 .mm-section {
   margin: 14px 14px 4px;
-  color: #5b6b8f;
+  color: var(--c-5b6b8f);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -222,8 +222,8 @@
 }
 
 .mm-toggle.is-current-soft {
-  background: #e3ecff;
-  color: #0b2a8a;
+  background: var(--c-e3ecff);
+  color: var(--c-0b2a8a);
 }
 
 .mm-chevron {
@@ -246,7 +246,7 @@
   gap: 2px;
   margin: 2px 0 8px 14px;
   padding-left: 12px;
-  border-left: 2px solid #c9d8f5;
+  border-left: 2px solid var(--c-c9d8f5);
 }
 
 .mm-cycle {
@@ -259,7 +259,7 @@
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: #0f1f46;
+  color: var(--c-0f1f46);
   font-family: inherit;
   font-size: 15.5px;
   font-weight: 600;
@@ -269,25 +269,25 @@
 }
 
 .mm-cycle:active {
-  background: #e3ecff;
+  background: var(--c-e3ecff);
 }
 
 .mm-dot {
   flex: none;
   width: 10px;
   height: 10px;
-  border: 2px solid #9db3e6;
+  border: 2px solid var(--c-9db3e6);
   border-radius: 50%;
 }
 
 .mm-cycle.is-selected {
-  color: #0b2a8a;
+  color: var(--c-0b2a8a);
   font-weight: 800;
 }
 
 .mm-cycle.is-selected .mm-dot {
-  border-color: #f59e0b;
-  background: #f59e0b;
+  border-color: var(--c-f59e0b);
+  background: var(--c-f59e0b);
 }
 
 .mm-tabs {
@@ -296,7 +296,7 @@
   margin: 4px 0 8px 4px;
   padding: 4px;
   border-radius: 999px;
-  background: #e3ecff;
+  background: var(--c-e3ecff);
 }
 
 .mm-tab {
@@ -307,7 +307,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #0b2a8a;
+  color: var(--c-0b2a8a);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -316,7 +316,7 @@
 }
 
 .mm-tab.is-current {
-  background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+  background: linear-gradient(135deg, var(--c-1d4ed8), var(--c-3b82f6));
   color: #fff;
-  box-shadow: 0 6px 14px rgba(29, 78, 216, 0.3);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--c-1d4ed8) 30%, transparent);
 }

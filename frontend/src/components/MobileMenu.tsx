@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { cycles } from '../cycles'
+import { etablissement } from '../etablissement'
 import './MobileMenu.css'
 
 interface Props {
@@ -81,7 +82,7 @@ export default function MobileMenu({ role, onLogout, variant = 'light' }: Props)
           <div className="mm-backdrop" onClick={() => setOpen(false)} />
           <aside className="mm-panel" role="dialog" aria-modal="true" aria-label="Menu">
             <div className="mm-head">
-              <span className="mm-brand">Angola Libre</span>
+              <span className="mm-brand">{etablissement.nom}</span>
               <button type="button" className="mm-close" aria-label="Fermer le menu" onClick={() => setOpen(false)}>
                 ✕
               </button>
@@ -185,7 +186,7 @@ export default function MobileMenu({ role, onLogout, variant = 'light' }: Props)
               <button type="button" className="mm-item mm-logout" onClick={logout}>
                 Déconnexion
               </button>
-              <p className="mm-foot">Complexe scolaire Angola Libre</p>
+              <p className="mm-foot">{etablissement.nomComplet}</p>
             </div>
           </aside>
         </div>,

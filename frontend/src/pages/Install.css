@@ -6,8 +6,8 @@
   color: #fff;
   font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   background:
-    radial-gradient(1100px 650px at 75% 35%, #1d4ed8 0%, transparent 60%),
-    linear-gradient(135deg, #071a4d 0%, #0b2a8a 55%, #1236b8 100%);
+    radial-gradient(1100px 650px at 75% 35%, var(--c-1d4ed8) 0%, transparent 60%),
+    linear-gradient(135deg, var(--c-071a4d) 0%, var(--c-0b2a8a) 55%, var(--c-1236b8) 100%);
 }
 
 .ins-orb {
@@ -21,14 +21,14 @@
 
 .ins-orb-a {
   width: clamp(240px, 32vw, 420px);
-  background: #3b82f6;
+  background: var(--c-3b82f6);
   top: -10%;
   left: -8%;
 }
 
 .ins-orb-b {
   width: clamp(300px, 40vw, 520px);
-  background: #1e40af;
+  background: var(--c-1e40af);
   bottom: -14%;
   right: -8%;
 }
@@ -84,7 +84,7 @@
   border-radius: 26px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
-  box-shadow: 0 30px 60px rgba(3, 14, 50, 0.4);
+  box-shadow: 0 30px 60px color-mix(in srgb, var(--c-030e32) 40%, transparent);
   text-align: center;
   animation: ins-rise 0.6s ease backwards;
 }
@@ -97,7 +97,7 @@
   width: 96px;
   height: 96px;
   border-radius: 24px;
-  box-shadow: 0 18px 32px rgba(3, 14, 50, 0.5);
+  box-shadow: 0 18px 32px color-mix(in srgb, var(--c-030e32) 50%, transparent);
 }
 
 .ins-card h1,
@@ -119,7 +119,7 @@
   max-width: 420px;
   font-size: 15px;
   line-height: 1.55;
-  color: #dbeafe;
+  color: var(--c-dbeafe);
 }
 
 .ins-primary {
@@ -130,12 +130,12 @@
   padding: 14px 28px;
   border: 0;
   border-radius: 14px;
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
-  color: #0b1f5c;
+  background: linear-gradient(135deg, var(--c-fbbf24), var(--c-f59e0b));
+  color: var(--c-0b1f5c);
   font-size: 16px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 14px 30px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--c-f59e0b) 40%, transparent);
   transition: transform 0.2s;
   -webkit-tap-highlight-color: transparent;
 }
@@ -193,14 +193,14 @@
 }
 
 .ins-ok {
-  background: rgba(16, 185, 129, 0.22);
-  border: 1px solid rgba(110, 231, 183, 0.6);
+  background: color-mix(in srgb, var(--c-10b981) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-6ee7b7) 60%, transparent);
 }
 
 .ins-warn {
-  background: rgba(251, 191, 36, 0.18);
-  border: 1px solid rgba(251, 191, 36, 0.6);
-  color: #fef3c7;
+  background: color-mix(in srgb, var(--c-fbbf24) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-fbbf24) 60%, transparent);
+  color: var(--c-fef3c7);
 }
 
 .ins-qr-box {
@@ -209,7 +209,7 @@
   padding: 14px;
   border-radius: 22px;
   background: #fff;
-  box-shadow: 0 22px 40px rgba(3, 14, 50, 0.45);
+  box-shadow: 0 22px 40px color-mix(in srgb, var(--c-030e32) 45%, transparent);
 }
 
 .ins-qr-box img {
@@ -223,7 +223,7 @@
   max-width: 100%;
   font-family: Consolas, 'Courier New', monospace;
   font-size: 13px;
-  color: #bfdbfe;
+  color: var(--c-bfdbfe);
   overflow-wrap: anywhere;
 }
 

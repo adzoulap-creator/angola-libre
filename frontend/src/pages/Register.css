@@ -1,7 +1,7 @@
 .rg-label {
   margin: 0 0 8px;
   font-size: 13px;
-  color: #dbeafe;
+  color: var(--c-dbeafe);
   transform: translateZ(18px);
 }
 
@@ -35,15 +35,15 @@
 .rg-role.is-active,
 .rg-role.is-active:hover {
   background: #fff;
-  color: #0b2a8a;
+  color: var(--c-0b2a8a);
   border-color: #fff;
-  box-shadow: 0 10px 18px rgba(3, 40, 70, 0.3);
+  box-shadow: 0 10px 18px color-mix(in srgb, var(--c-032846) 30%, transparent);
 }
 
 .rg-hint {
   margin: -8px 0 18px;
   font-size: 12.5px;
   font-style: italic;
-  color: #dbeafe;
+  color: var(--c-dbeafe);
   transform: translateZ(18px);
 }

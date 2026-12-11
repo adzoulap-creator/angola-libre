@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import jsQR from 'jsqr'
 import { extractKey, unlock, verifyKey } from '../access'
 import InstallFab from '../components/InstallFab'
+import { etablissement } from '../etablissement'
 import './Scan.css'
 
 type Status = 'idle' | 'camera' | 'checking' | 'invalid' | 'network' | 'denied' | 'unsupported'
@@ -178,7 +179,7 @@ export default function Scan({ onUnlocked }: Props) {
 
       <main className="sc-main">
         <section className="sc-card">
-          <img className="sc-icon" src="/icons/icon-192.png" alt="Angola Libre" />
+          <img className="sc-icon" src="/icons/icon-192.png" alt={etablissement.nom} />
           <h1>Scannez votre carte</h1>
           <p className="sc-sub">
             Scannez le QR code situé au dos de votre carte scolaire pour accéder à la plateforme.

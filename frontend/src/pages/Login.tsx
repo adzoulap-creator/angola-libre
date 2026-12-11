@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import api from '../api/client'
 import ChampMotDePasse from '../components/ChampMotDePasse'
+import { etablissement } from '../etablissement'
 import './Login.css'
 
 export default function Login() {
@@ -77,7 +78,7 @@ export default function Login() {
             </div>
 
             <h1>Connexion</h1>
-            <p className="lg-sub">Complexe scolaire Angola Libre</p>
+            <p className="lg-sub">{etablissement.nomComplet}</p>
 
             <form onSubmit={handleSubmit}>
               <label className="lg-field">

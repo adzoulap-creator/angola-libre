@@ -34,7 +34,7 @@
 }
 
 .mb-green {
-  color: #15803d !important;
+  color: var(--c-15803d) !important;
 }
 
 .mb-chips {
@@ -118,7 +118,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0b2a8a, #1d4ed8);
+  background: linear-gradient(135deg, var(--c-0b2a8a), var(--c-1d4ed8));
   color: #fff;
   font-weight: 800;
 }
@@ -131,11 +131,11 @@
   height: 13px;
   border: 2px solid #fff;
   border-radius: 50%;
-  background: #9ca3af;
+  background: var(--c-9ca3af);
 }
 
 .mb-dot.is-on {
-  background: #22c55e;
+  background: var(--c-22c55e);
 }
 
 .mb-info {

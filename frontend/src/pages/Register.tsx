@@ -4,6 +4,7 @@ import axios from 'axios'
 import api from '../api/client'
 import ChampMotDePasse from '../components/ChampMotDePasse'
 import { cycles, type CycleCode } from '../cycles'
+import { etablissement } from '../etablissement'
 import './Login.css'
 import './Register.css'
 
@@ -107,7 +108,7 @@ export default function Register() {
             </div>
 
             <h1>Créer un compte</h1>
-            <p className="lg-sub">Complexe scolaire Angola Libre</p>
+            <p className="lg-sub">{etablissement.nomComplet}</p>
 
             <form onSubmit={handleSubmit}>
               <p className="rg-label">Type de compte</p>

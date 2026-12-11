@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 import api from '../api/client'
 import TopBar from '../components/TopBar'
 import './Install.css'
+import { etablissement } from '../etablissement'
 
 export default function CarteQr() {
   const [qr, setQr] = useState('')
@@ -22,7 +23,7 @@ export default function CarteQr() {
             width: 1024,
             margin: 2,
             errorCorrectionLevel: 'M',
-            color: { dark: '#071a4d', light: '#ffffff' },
+            color: { dark: etablissement.couleurs.encre, light: '#ffffff' },
           }),
         )
       })
