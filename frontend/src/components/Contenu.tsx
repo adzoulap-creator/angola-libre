@@ -1,28 +1,24 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import api from '../api/client'
-import {
-  BookCard,
-  FluxListe,
-  FluxVideos,
-  ImageCard,
-  VideoCard,
-  type Illustration,
-  type Livre,
-  type PageVideos,
-  type Video,
-} from './ApprentissageParts'
+import { FluxListe, FluxVideos, VideoCard, type PageVideos, type Video } from './ApprentissageParts'
+import { MATIERES_COURS, type PageRessources, type Ressource } from './bibliotheque'
+import { CarteDocument, CarteImage } from './CartesRessources'
+import EnvoiRessource from './EnvoiRessource'
+import Fab from './Fab'
 import type { CycleCode } from '../cycles'
 
 type Onglet = 'tout' | 'videos' | 'documents' | 'images'
 
-interface Reponse {
+interface ReponseVideos {
   videos: Video[]
   suiviVideos: string | null
-  documents: Livre[]
-  suiviDocuments: string | null
-  images: Illustration[]
-  suiviImages: string | null
-  erreurs: { videos?: string; documents?: string; images?: string }
+  erreurs: { videos?: string }
+}
+
+interface Apercu<T> {
+  donnees: T | null
+  chargement: boolean
+  erreur: string
 }
 
 const onglets: { key: Onglet; label: string }[] = [
@@ -32,48 +28,95 @@ const onglets: { key: Onglet; label: string }[] = [
   { key: 'images', label: 'Images' },
 ]
 
-const MATIERES_COURS: Record<CycleCode, string[]> = {
-  PRESCOLAIRE: ['Alphabet', 'Chiffres', 'Comptines', 'Couleurs', 'Dessin', 'Éveil'],
-  PRIMAIRE: ['Calcul', 'Français', 'Lecture', 'Dictée', 'Sciences', 'Histoire-Géo', 'Anglais'],
-  COLLEGE: ['Maths', 'Physique-Chimie', 'SVT', 'Français', 'Histoire-Géo', 'Anglais', 'Éducation civique'],
-  LYCEE: ['Maths', 'Physique-Chimie', 'SVT', 'Français', 'Philosophie', 'Histoire-Géo', 'Anglais', 'Économie'],
+const MATIERES_EXAMEN: Record<'BAC' | 'BEPC', string[]> = {
+  BAC: MATIERES_COURS.LYCEE,
+  BEPC: MATIERES_COURS.COLLEGE,
 }
 
-const MATIERES_EXAMEN: Record<'BAC' | 'BEPC', string[]> = {
-  BAC: ['Maths', 'Physique-Chimie', 'SVT', 'Français', 'Philosophie', 'Histoire-Géo', 'Anglais', 'Économie'],
-  BEPC: ['Maths', 'Physique-Chimie', 'SVT', 'Français', 'Histoire-Géo', 'Anglais', 'Éducation civique'],
+function useApercu<T>(actif: boolean, charger: () => Promise<T>, cle: string): Apercu<T> {
+  const [etat, setEtat] = useState<Apercu<T>>({ donnees: null, chargement: false, erreur: '' })
+  const chargerRef = useRef(charger)
+  chargerRef.current = charger
+  useEffect(() => {
+    if (!actif) return
+    let vivant = true
+    setEtat({ donnees: null, chargement: true, erreur: '' })
+    chargerRef
+      .current()
+      .then((donnees) => {
+        if (vivant) setEtat({ donnees, chargement: false, erreur: '' })
+      })
+      .catch(() => {
+        if (vivant) setEtat({ donnees: null, chargement: false, erreur: 'Impossible de charger. Vérifiez votre connexion.' })
+      })
+    return () => {
+      vivant = false
+    }
+  }, [actif, cle])
+  return etat
 }
 
 export default function Contenu({
   mode,
   cycle,
   examen,
+  peutAjouter,
+  version,
   onOpenVideo,
-  onRead,
-  onPhoto,
+  onOpenRessource,
+  onChange,
 }: {
   mode: 'cours' | 'examen'
   cycle: CycleCode
   examen?: 'BAC' | 'BEPC'
+  peutAjouter: boolean
+  version: number
   onOpenVideo: (v: Video) => void
-  onRead: (l: Livre) => void
-  onPhoto: (i: Illustration) => void
+  onOpenRessource: (liste: Ressource[], index: number) => void
+  onChange: () => void
 }) {
   const [saisie, setSaisie] = useState('')
   const [recherche, setRecherche] = useState('')
   const [annee, setAnnee] = useState('')
+  const [annees, setAnnees] = useState<number[]>([])
   const [matiere, setMatiere] = useState('')
   const [choix, setChoix] = useState(false)
+  const [envoi, setEnvoi] = useState(false)
   const [onglet, setOnglet] = useState<Onglet>('tout')
-  const [apercu, setApercu] = useState<Reponse | null>(null)
-  const [chargement, setChargement] = useState(false)
-  const [erreur, setErreur] = useState('')
+  const chargees = useRef<Ressource[]>([])
 
-  const anneeCourante = new Date().getFullYear()
-  const annees = Array.from({ length: anneeCourante - 1999 }, (_, i) => String(anneeCourante - i))
+  const matieres = mode === 'examen' && examen ? MATIERES_EXAMEN[examen] : MATIERES_COURS[cycle]
 
-  const base = useCallback(
-    (type: Onglet, page?: string) => ({
+  useEffect(() => {
+    if (mode !== 'examen' || !examen) return
+    let vivant = true
+    api
+      .get<number[]>('/bibliotheque/annees', { params: { examen } })
+      .then(({ data }) => {
+        if (vivant) setAnnees(data)
+      })
+      .catch(() => {
+        if (vivant) setAnnees([])
+      })
+    return () => {
+      vivant = false
+    }
+  }, [mode, examen, version])
+
+  const filtreBib = useCallback(
+    (genre: 'documents' | 'images', page?: string) => ({
+      genre,
+      ...(mode === 'examen' ? { examen } : { cycle }),
+      matiere: matiere || undefined,
+      annee: mode === 'examen' && annee ? annee : undefined,
+      q: recherche || undefined,
+      page,
+    }),
+    [mode, examen, cycle, matiere, annee, recherche],
+  )
+
+  const paramsVideos = useCallback(
+    (type: 'tout' | 'videos', page?: string) => ({
       mode,
       cycle,
       examen: mode === 'examen' ? examen : undefined,
@@ -85,54 +128,44 @@ export default function Contenu({
     [mode, cycle, examen, recherche, annee, matiere],
   )
 
-  useEffect(() => {
-    if (onglet !== 'tout') return
-    let actif = true
-    setChargement(true)
-    setErreur('')
-    setApercu(null)
-    api
-      .get<Reponse>('/apprentissage/contenu', { params: base('tout') })
-      .then(({ data }) => {
-        if (actif) setApercu(data)
-      })
-      .catch(() => {
-        if (actif) setErreur('Impossible de charger le contenu. Vérifiez votre connexion.')
-      })
-      .finally(() => {
-        if (actif) setChargement(false)
-      })
-    return () => {
-      actif = false
-    }
-  }, [onglet, base])
+  const cle = `${mode}|${cycle}|${examen ?? ''}|${recherche}|${annee}|${matiere}|${version}`
+
+  const apVideos = useApercu(
+    onglet === 'tout',
+    () => api.get<ReponseVideos>('/apprentissage/contenu', { params: paramsVideos('tout') }).then(({ data }) => data),
+    cle,
+  )
+  const apDocs = useApercu(
+    onglet === 'tout',
+    () => api.get<PageRessources>('/bibliotheque', { params: filtreBib('documents') }).then(({ data }) => data),
+    cle,
+  )
+  const apImages = useApercu(
+    onglet === 'tout',
+    () => api.get<PageRessources>('/bibliotheque', { params: filtreBib('images') }).then(({ data }) => data),
+    cle,
+  )
 
   const chargerVideos = useCallback(
     (page?: string) =>
       api
-        .get<Reponse>('/apprentissage/contenu', { params: base('videos', page) })
+        .get<ReponseVideos>('/apprentissage/contenu', { params: paramsVideos('videos', page) })
         .then(({ data }): PageVideos => ({ videos: data.videos, suivant: data.suiviVideos, erreur: data.erreurs.videos })),
-    [base],
+    [paramsVideos],
   )
 
-  const chargerDocuments = useCallback(
-    (page?: string) =>
-      api
-        .get<Reponse>('/apprentissage/contenu', { params: base('documents', page) })
-        .then(({ data }) => ({ items: data.documents, suivant: data.suiviDocuments, erreur: data.erreurs.documents })),
-    [base],
+  const chargerRessources = useCallback(
+    (genre: 'documents' | 'images') => (page?: string) =>
+      api.get<PageRessources>('/bibliotheque', { params: filtreBib(genre, page) }).then(({ data }) => {
+        if (genre === 'images') {
+          if (!page) chargees.current = []
+          const vus = new Set(chargees.current.map((r) => r.id))
+          chargees.current = [...chargees.current, ...data.elements.filter((r) => !vus.has(r.id))]
+        }
+        return { items: data.elements, suivant: data.suivant }
+      }),
+    [filtreBib],
   )
-
-  const chargerImages = useCallback(
-    (page?: string) =>
-      api
-        .get<Reponse>('/apprentissage/contenu', { params: base('images', page) })
-        .then(({ data }) => ({ items: data.images, suivant: data.suiviImages, erreur: data.erreurs.images })),
-    [base],
-  )
-
-  const cle = `${mode}|${cycle}|${examen ?? ''}|${recherche}|${annee}|${matiere}`
-  const matieres = mode === 'examen' && examen ? MATIERES_EXAMEN[examen] : MATIERES_COURS[cycle]
 
   const lancer = (e: FormEvent) => {
     e.preventDefault()
@@ -153,8 +186,21 @@ export default function Contenu({
     return () => window.removeEventListener('keydown', onKey)
   }, [choix])
 
-  const erreurs = apercu ? Object.values(apercu.erreurs).filter(Boolean) : []
-  const vide = apercu && !apercu.videos.length && !apercu.documents.length && !apercu.images.length
+  const docs = apDocs.donnees?.elements ?? []
+  const images = apImages.donnees?.elements ?? []
+  const videos = apVideos.donnees?.videos ?? []
+  const attente = apVideos.chargement || apDocs.chargement || apImages.chargement
+  const erreurs = [apVideos.erreur, apVideos.donnees?.erreurs.videos, apDocs.erreur, apImages.erreur].filter(Boolean) as string[]
+  const vide = !attente && erreurs.length === 0 && !videos.length && !docs.length && !images.length
+
+  const ouvrirImage = (r: Ressource) => {
+    const liste = onglet === 'images' && chargees.current.length ? chargees.current : images
+    const i = liste.findIndex((x) => x.id === r.id)
+    onOpenRessource(liste, i < 0 ? 0 : i)
+  }
+
+  const videIci = (genre: string) =>
+    peutAjouter ? `Aucun ${genre} pour le moment. Utilisez le bouton + pour en ajouter.` : `Aucun ${genre} pour le moment.`
 
   return (
     <div className="ct">
@@ -181,13 +227,13 @@ export default function Contenu({
         </button>
       </form>
 
-      {mode === 'examen' && (
+      {mode === 'examen' && annees.length > 0 && (
         <label className="ex-annee">
           <span>Année</span>
           <select value={annee} onChange={(e) => setAnnee(e.target.value)}>
             <option value="">Toutes les années</option>
             {annees.map((a) => (
-              <option key={a} value={a}>
+              <option key={a} value={String(a)}>
                 {a}
               </option>
             ))}
@@ -256,47 +302,59 @@ export default function Contenu({
 
       {onglet === 'tout' && (
         <>
-          {chargement && <p className="ap-state">Chargement...</p>}
-          {erreur && <div className="ap-error">{erreur}</div>}
-          {!chargement && erreurs.map((m) => <div className="ap-error" key={m}>{m}</div>)}
-          {!chargement && vide && erreurs.length === 0 && (
-            <div className="ap-empty">Aucun résultat. Essayez d'autres mots{mode === 'examen' ? ' ou une autre année' : ''}.</div>
+          {attente && <p className="ap-state">Chargement...</p>}
+          {erreurs.map((m) => (
+            <div className="ap-error" key={m}>
+              {m}
+            </div>
+          ))}
+          {vide && (
+            <div className="ap-empty">
+              Rien pour le moment. Essayez d'autres mots{mode === 'examen' ? ' ou une autre année' : ''}.
+              {peutAjouter ? ' Vous pouvez aussi ajouter un document avec le bouton +.' : ''}
+            </div>
           )}
-          {!chargement && apercu && apercu.videos.length > 0 && (
+          {images.length > 0 && (
             <div className="ap-block">
               <div className="ap-block-head">
-                <h2>Vidéos</h2>
-                <button type="button" onClick={() => setOnglet('videos')}>Voir tout</button>
+                <h2>Sujets et images</h2>
+                <button type="button" onClick={() => setOnglet('images')}>
+                  Voir tout
+                </button>
               </div>
-              <div className="ap-grid ap-grid-videos">
-                {apercu.videos.map((v) => (
-                  <VideoCard key={v.id} video={v} onOpen={onOpenVideo} />
+              <div className="bib-grid-img">
+                {images.slice(0, 6).map((r) => (
+                  <CarteImage key={r.id} ressource={r} onOpen={ouvrirImage} />
                 ))}
               </div>
             </div>
           )}
-          {!chargement && apercu && apercu.documents.length > 0 && (
+          {docs.length > 0 && (
             <div className="ap-block">
               <div className="ap-block-head">
                 <h2>Documents</h2>
-                <button type="button" onClick={() => setOnglet('documents')}>Voir tout</button>
+                <button type="button" onClick={() => setOnglet('documents')}>
+                  Voir tout
+                </button>
               </div>
-              <div className="ap-grid ap-grid-books">
-                {apercu.documents.map((d) => (
-                  <BookCard key={d.id} livre={d} onRead={onRead} />
+              <div className="bib-grid-doc">
+                {docs.slice(0, 4).map((r) => (
+                  <CarteDocument key={r.id} ressource={r} onOpen={(x) => onOpenRessource([x], 0)} />
                 ))}
               </div>
             </div>
           )}
-          {!chargement && apercu && apercu.images.length > 0 && (
+          {videos.length > 0 && (
             <div className="ap-block">
               <div className="ap-block-head">
-                <h2>Images</h2>
-                <button type="button" onClick={() => setOnglet('images')}>Voir tout</button>
+                <h2>Vidéos</h2>
+                <button type="button" onClick={() => setOnglet('videos')}>
+                  Voir tout
+                </button>
               </div>
-              <div className="ap-grid ap-grid-images">
-                {apercu.images.map((i) => (
-                  <ImageCard key={i.id} image={i} onOpen={onPhoto} />
+              <div className="ap-grid ap-grid-videos">
+                {videos.map((v) => (
+                  <VideoCard key={v.id} video={v} onOpen={onOpenVideo} />
                 ))}
               </div>
             </div>
@@ -307,24 +365,37 @@ export default function Contenu({
       {onglet === 'videos' && <FluxVideos key={`v|${cle}`} charger={chargerVideos} onOpen={onOpenVideo} />}
 
       {onglet === 'documents' && (
-        <FluxListe<Livre>
+        <FluxListe<Ressource>
           key={`d|${cle}`}
-          charger={chargerDocuments}
-          carte={(d) => <BookCard key={d.id} livre={d} onRead={onRead} />}
-          grille="ap-grid-books"
-          vide="Aucun document lisible dans l'application pour cette recherche."
+          charger={chargerRessources('documents')}
+          carte={(r) => <CarteDocument key={r.id} ressource={r} onOpen={(x) => onOpenRessource([x], 0)} />}
+          grille="bib-grid-doc"
+          vide={videIci('document')}
           attente="Chargement des documents..."
         />
       )}
 
       {onglet === 'images' && (
-        <FluxListe<Illustration>
+        <FluxListe<Ressource>
           key={`i|${cle}`}
-          charger={chargerImages}
-          carte={(i) => <ImageCard key={i.id} image={i} onOpen={onPhoto} />}
-          grille="ap-grid-images"
-          vide="Aucune image trouvée pour cette recherche."
+          charger={chargerRessources('images')}
+          carte={(r) => <CarteImage key={r.id} ressource={r} onOpen={ouvrirImage} />}
+          grille="bib-grid-img"
+          vide={videIci('sujet ni image')}
           attente="Chargement des images..."
+        />
+      )}
+
+      {peutAjouter && <Fab label="Ajouter un document" onClick={() => setEnvoi(true)} />}
+      {envoi && (
+        <EnvoiRessource
+          cycle={cycle}
+          examenActif={mode === 'examen' ? examen : undefined}
+          onClose={() => setEnvoi(false)}
+          onDone={() => {
+            setEnvoi(false)
+            onChange()
+          }}
         />
       )}
     </div>

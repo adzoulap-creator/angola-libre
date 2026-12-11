@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import api from '../api/client'
+import ChampMotDePasse from '../components/ChampMotDePasse'
 import './Login.css'
 
 export default function Login() {
@@ -94,20 +95,7 @@ export default function Login() {
                 />
               </label>
 
-              <label className="lg-field">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="5" y="11" width="14" height="10" rx="2" />
-                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                </svg>
-                <input
-                  type="password"
-                  placeholder="Mot de passe"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                  required
-                />
-              </label>
+              <ChampMotDePasse value={password} onChange={setPassword} placeholder="Mot de passe" autoComplete="current-password" />
 
               <div className="lg-row">
                 <label className="lg-check">

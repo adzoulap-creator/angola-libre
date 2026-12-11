@@ -54,18 +54,6 @@ export class ApprentissageController {
     });
   }
 
-  @Get('similaires')
-  similaires(@Query('titre') titre?: string, @Query('exclure') exclure?: string, @Query('page') page?: string) {
-    const texte = (titre ?? '').trim();
-    if (texte.length < 2 || texte.length > 200) {
-      throw new BadRequestException('Titre invalide');
-    }
-    if (exclure && !/^[A-Za-z0-9_-]{3,20}$/.test(exclure)) {
-      throw new BadRequestException('Identifiant invalide');
-    }
-    return this.apprentissage.similaires(texte, exclure, this.jeton(page));
-  }
-
   private jeton(page?: string) {
     if (!page) return undefined;
     if (!/^[A-Za-z0-9_:-]{1,130}$/.test(page)) {

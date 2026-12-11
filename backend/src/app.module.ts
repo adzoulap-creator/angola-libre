@@ -6,6 +6,7 @@ import { ClassesModule } from './classes/classes.module';
 import { PublicationsModule } from './publications/publications.module';
 import { MembresModule } from './membres/membres.module';
 import { ApprentissageModule } from './apprentissage/apprentissage.module';
+import { BibliothequeModule } from './bibliotheque/bibliotheque.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { ApprentissageModule } from './apprentissage/apprentissage.module';
     PublicationsModule,
     ApprentissageModule,
     MembresModule,
+    BibliothequeModule,
   ],
 })
 export class AppModule {}

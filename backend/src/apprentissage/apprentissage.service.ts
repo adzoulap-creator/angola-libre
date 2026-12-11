@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 export const CYCLES_APPRENTISSAGE = ['PRESCOLAIRE', 'PRIMAIRE', 'COLLEGE', 'LYCEE'] as const;
 export const MODES_CONTENU = ['cours', 'examen'] as const;
 export const EXAMENS = ['BAC', 'BEPC'] as const;
-export const TYPES_CONTENU = ['tout', 'videos', 'documents', 'images'] as const;
+export const TYPES_CONTENU = ['tout', 'videos'] as const;
 
 export interface Video {
   id: string;
@@ -13,34 +13,8 @@ export interface Video {
   source?: 'EAD' | 'Autre';
 }
 
-export interface Livre {
-  id: string;
-  titre: string;
-  auteurs: string;
-  couverture: string | null;
-  source: string;
-  lecteur: string;
-}
-
-export interface Illustration {
-  id: string;
-  titre: string;
-  miniature: string;
-  auteur: string;
-}
-
 export interface PageVideos {
   videos: Video[];
-  suivant: string | null;
-}
-
-export interface PageDocuments {
-  documents: Livre[];
-  suivant: string | null;
-}
-
-export interface PageImages {
-  images: Illustration[];
   suivant: string | null;
 }
 
@@ -63,14 +37,20 @@ const REQUETES_DEFAUT: Record<string, string> = {
   LYCEE: 'cours lycée',
 };
 
-const IMAGES_DEFAUT: Record<string, string> = {
-  PRESCOLAIRE: 'alphabet chiffres',
-  PRIMAIRE: 'géométrie fractions',
-  COLLEGE: 'géométrie théorème',
-  LYCEE: 'fonction mathématiques',
+const MOTS_NIVEAU = /^(seconde|premi[eè]re|terminale|2nde|1[eè]re|tle|[3-6](e|[eè]me)|cm[12]|ce[12]|cp|cycle|coll[eè]ge|lyc[eé]e|primaire|cours|exercices?)$/i;
+
+const NIVEAUX: Record<string, string> = {
+  PRESCOLAIRE: 'maternelle',
+  PRIMAIRE: 'primaire',
+  COLLEGE: 'collège',
+  LYCEE: 'lycée',
 };
 
-const MOTS_NIVEAU = /^(seconde|premi[eè]re|terminale|2nde|1[eè]re|tle|[3-6](e|[eè]me)|cm[12]|ce[12]|cp|cycle|coll[eè]ge|lyc[eé]e|primaire|cours|exercices?)$/i;
+const MOTS_BLOQUES =
+  /discours|musique|music|clip|chanson|clips|pri[eè]re|sermon|football|match|gameplay|prank|trailer|bande.annonce|asmr|vlog|com[eé]die|humour|sketch|animaux|dessin anim|cartoon/;
+
+const INDICES_COURS =
+  /cours|le[cç]on|exercice|correct|corrig|sujet|r[eé]vision|m[eé]thode|apprendre|d[eé]monstration|th[eé]or[eè]me|chapitre|programme|tutoriel|explication|expliqu|bac|bepc|brevet|examen|epreuve|[eé]preuve|annale|enseign|[eé]cole|classe|maths|math[eé]matiques|physique|chimie|svt|fran[cç]ais|anglais|philo|histoire|g[eé]o|[eé]conomie|calcul|lecture|dict[eé]e/;
 
 const TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_ENTREES = 500;
@@ -85,12 +65,30 @@ function decoder(texte: string) {
     .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)));
 }
 
-function sansBalises(texte: string) {
-  return decoder(texte.replace(/<[^>]*>/g, '')).trim();
+function normaliser(texte: string) {
+  return texte
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }
 
-function https(url: string | undefined | null) {
-  return url ? url.replace(/^http:\/\//, 'https://') : null;
+function racines(mots: string[]) {
+  const sortie = new Set<string>();
+  for (const mot of mots) {
+    for (const part of normaliser(mot).split(/[^a-z0-9]+/)) {
+      if (part.length < 3 || /^\d+$/.test(part) || MOTS_NIVEAU.test(part) || /^(bac|bepc)$/.test(part)) continue;
+      sortie.add(part.length > 4 ? part.slice(0, 4) : part);
+    }
+  }
+  return [...sortie];
+}
+
+function pertinente(video: Video, cles: string[], general: boolean) {
+  const titre = normaliser(video.titre);
+  if (MOTS_BLOQUES.test(titre)) return false;
+  if (cles.length > 0 && !cles.some((c) => titre.includes(c))) return false;
+  if (general && !INDICES_COURS.test(titre)) return false;
+  return true;
 }
 
 @Injectable()
@@ -185,15 +183,16 @@ export class ApprentissageService {
     });
   }
 
-  private async videosPreferees(requeteEad: string, requeteGenerale: string, limite: number, jeton?: string): Promise<PageVideos> {
+  private async videosPreferees(requeteEad: string, requeteGenerale: string, limite: number, jeton: string | undefined, cles: string[]): Promise<PageVideos> {
     const phaseGenerale = jeton?.startsWith('a:') ?? false;
     const reste = jeton ? jeton.slice(2) || undefined : undefined;
     if (!phaseGenerale) {
       try {
         const page = await this.chercherPage(requeteEad, limite, reste, this.chaineEad);
-        if (page.videos.length > 0) {
+        const utiles = page.videos.filter((v) => pertinente(v, cles, false));
+        if (utiles.length > 0) {
           return {
-            videos: page.videos.map((v) => ({ ...v, source: 'EAD' as const })),
+            videos: utiles.map((v) => ({ ...v, source: 'EAD' as const })),
             suivant: page.suivant ? `e:${page.suivant}` : 'a:',
           };
         }
@@ -204,178 +203,9 @@ export class ApprentissageService {
     }
     const page = await this.chercherPage(requeteGenerale, limite, phaseGenerale ? reste : undefined);
     return {
-      videos: page.videos.map((v) => ({ ...v, source: 'Autre' as const })),
+      videos: page.videos.filter((v) => pertinente(v, cles, true)).map((v) => ({ ...v, source: 'Autre' as const })),
       suivant: page.suivant ? `a:${page.suivant}` : null,
     };
-  }
-
-  private async chercherLivres(requete: string, limite: number, debut = 0): Promise<Livre[]> {
-    return this.avecCache(`l|${limite}|${debut}|${requete.toLowerCase()}`, async () => {
-      const params = new URLSearchParams({
-        q: requete,
-        maxResults: String(limite),
-        startIndex: String(debut),
-        printType: 'books',
-        langRestrict: 'fr',
-      });
-      const adresse = (cle?: string) => {
-        const p = new URLSearchParams(params);
-        if (cle) p.set('key', cle);
-        return `https://www.googleapis.com/books/v1/volumes?${p}`;
-      };
-      const cle = process.env.YOUTUBE_API_KEY;
-      let brut: unknown;
-      try {
-        brut = await this.json(adresse(cle));
-      } catch (e) {
-        if (cle && this.statut(e) === 403) brut = await this.json(adresse());
-        else throw e;
-      }
-      const data = brut as {
-        items?: {
-          id?: string;
-          accessInfo?: { embeddable?: boolean };
-          volumeInfo?: {
-            title?: string;
-            authors?: string[];
-            imageLinks?: { thumbnail?: string; smallThumbnail?: string };
-          };
-        }[];
-      };
-      const livres: Livre[] = [];
-      for (const item of data.items ?? []) {
-        const info = item.volumeInfo;
-        if (!item.id || !info?.title || !item.accessInfo?.embeddable || !/^[A-Za-z0-9_-]+$/.test(item.id)) continue;
-        livres.push({
-          id: item.id,
-          titre: info.title,
-          auteurs: (info.authors ?? []).join(', '),
-          couverture: https(info.imageLinks?.thumbnail ?? info.imageLinks?.smallThumbnail),
-          source: 'Google Livres',
-          lecteur: `https://books.google.com/books?id=${item.id}&printsec=frontcover&output=embed`,
-        });
-      }
-      return livres;
-    });
-  }
-
-  private async chercherArchives(requete: string, limite: number, page: number): Promise<Livre[]> {
-    return this.avecCache(`a|${limite}|${page}|${requete.toLowerCase()}`, async () => {
-      const params = new URLSearchParams({
-        q: `(${requete}) AND mediatype:texts`,
-        rows: String(limite),
-        page: String(page),
-        output: 'json',
-      });
-      for (const champ of ['identifier', 'title', 'creator']) params.append('fl[]', champ);
-      const data = (await this.json(`https://archive.org/advancedsearch.php?${params}`)) as {
-        response?: { docs?: { identifier?: string; title?: string | string[]; creator?: string | string[] }[] };
-      };
-      const texte = (v: string | string[] | undefined) => (Array.isArray(v) ? v.join(', ') : (v ?? ''));
-      const documents: Livre[] = [];
-      for (const doc of data.response?.docs ?? []) {
-        const id = doc.identifier;
-        const titre = texte(doc.title).trim();
-        if (!id || !titre || !/^[A-Za-z0-9._-]+$/.test(id)) continue;
-        documents.push({
-          id: `ia-${id}`,
-          titre,
-          auteurs: texte(doc.creator),
-          couverture: `https://archive.org/services/img/${id}`,
-          source: 'Internet Archive',
-          lecteur: `https://archive.org/embed/${id}`,
-        });
-      }
-      return documents;
-    });
-  }
-
-  private async chercherDocuments(requeteLivres: string, requeteArchives: string, limite: number, numero: number): Promise<PageDocuments> {
-    const [livres, archives] = await Promise.allSettled([
-      this.chercherLivres(requeteLivres, limite, numero * limite),
-      this.chercherArchives(requeteArchives, limite, numero + 1),
-    ]);
-    const a = livres.status === 'fulfilled' ? livres.value : [];
-    const b = archives.status === 'fulfilled' ? archives.value : [];
-    if (a.length + b.length === 0) {
-      if (livres.status === 'rejected') throw livres.reason;
-      if (archives.status === 'rejected') throw archives.reason;
-    }
-    const documents: Livre[] = [];
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      if (a[i]) documents.push(a[i]);
-      if (b[i]) documents.push(b[i]);
-    }
-    const encore = (a.length > 0 || b.length > 0) && numero < 6;
-    return { documents, suivant: encore ? String(numero + 1) : null };
-  }
-
-  private async imagesCommons(requete: string, type: string, limite: number, numero: number) {
-    const params = new URLSearchParams({
-      action: 'query',
-      format: 'json',
-      generator: 'search',
-      gsrsearch: `${requete} filetype:${type}`,
-      gsrnamespace: '6',
-      gsrlimit: String(limite),
-      gsroffset: String(numero * limite),
-      prop: 'imageinfo',
-      iiprop: 'url|mime|extmetadata',
-      iiurlwidth: '400',
-    });
-    const data = (await this.json(`https://commons.wikimedia.org/w/api.php?${params}`, {
-      'User-Agent': 'AngolaLibre/1.0 (plateforme scolaire)',
-    })) as {
-      query?: {
-        pages?: Record<
-          string,
-          {
-            pageid?: number;
-            index?: number;
-            title?: string;
-            imageinfo?: { thumburl?: string; mime?: string; extmetadata?: { Artist?: { value?: string } } }[];
-          }
-        >;
-      };
-    };
-    const pages = Object.values(data.query?.pages ?? {}).sort((x, y) => (x.index ?? 0) - (y.index ?? 0));
-    const images: Illustration[] = [];
-    for (const page of pages) {
-      const info = page.imageinfo?.[0];
-      if (!info?.thumburl || !page.pageid) continue;
-      if (!['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'].includes(info.mime ?? '')) continue;
-      images.push({
-        id: String(page.pageid),
-        titre: (page.title ?? '').replace(/^Fichier:|^File:/, '').replace(/\.[a-zA-Z]+$/, '').replace(/_/g, ' '),
-        miniature: info.thumburl,
-        auteur: sansBalises(info.extmetadata?.Artist?.value ?? ''),
-      });
-    }
-    return { images, brut: pages.length };
-  }
-
-  private async chercherImages(requete: string, limite: number, numero: number): Promise<PageImages> {
-    return this.avecCache(`i|${limite}|${numero}|${requete.toLowerCase()}`, async () => {
-      let resultat = await this.imagesCommons(requete, 'drawing', limite, numero);
-      if (resultat.images.length === 0) {
-        resultat = await this.imagesCommons(requete, 'bitmap', limite, numero);
-      }
-      return { images: resultat.images, suivant: resultat.brut >= limite && numero < 8 ? String(numero + 1) : null };
-    });
-  }
-
-  async similaires(titre: string, exclure: string | undefined, page?: string) {
-    const requete = titre
-      .replace(/[|#()"“”«»[\]]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 80);
-    try {
-      const resultat = await this.chercherPage(requete, 12, page);
-      return { videos: resultat.videos.filter((v) => v.id !== exclure), suivant: resultat.suivant };
-    } catch (e) {
-      return { videos: [] as Video[], suivant: null as string | null, erreur: this.messageErreur(e, 'videos') };
-    }
   }
 
   async contenu(p: ParametresContenu) {
@@ -386,66 +216,31 @@ export class ApprentissageService {
       .slice(0, 6);
     const libre = mots.join(' ');
     const annee = p.annee;
+    const cles = racines(mots);
 
     let requeteEad: string;
     let requeteVideos: string;
-    let requeteLivres: string;
-    let requeteImages: string;
-    let motsArchives: string[];
-    let contexteArchives: string[];
 
     if (p.mode === 'examen') {
       const examen = p.examen ?? 'BAC';
       const reperes = [libre, annee].filter(Boolean).join(' ');
       requeteEad = `${examen} ${reperes}`.replace(/\s+/g, ' ').trim();
       requeteVideos = `${examen} Congo Brazzaville ${reperes} sujet corrigé`.replace(/\s+/g, ' ').trim();
-      requeteLivres = `annales ${examen} ${reperes} corrigés`.replace(/\s+/g, ' ').trim();
-      requeteImages = mots.filter((m) => !MOTS_NIVEAU.test(m)).join(' ') || (examen === 'BAC' ? 'fonction mathématiques' : 'géométrie');
-      motsArchives = [...mots, ...(annee ? [annee] : [])];
-      contexteArchives = [
-        '(annales OR sujets OR corrigés OR épreuves OR examen)',
-        examen === 'BAC' ? '(bac OR baccalauréat OR baccalaureat)' : '(bepc OR brevet)',
-      ];
     } else {
       const base = libre || REQUETES_DEFAUT[p.cycle ?? 'LYCEE'] || 'cours';
+      const niveau = NIVEAUX[p.cycle ?? 'LYCEE'] ?? '';
       requeteEad = base;
-      requeteVideos = base;
-      requeteLivres = libre ? `${libre} cours exercices` : base;
-      requeteImages = mots.filter((m) => !MOTS_NIVEAU.test(m)).join(' ') || IMAGES_DEFAUT[p.cycle ?? 'LYCEE'] || 'schéma';
-      motsArchives = base.split(/\s+/);
-      contexteArchives = [];
+      requeteVideos = libre
+        ? `${libre} ${/cours|le[cç]on|exercice|sujet|corrig/i.test(libre) ? '' : 'cours'} ${niveau}`.replace(/\s+/g, ' ').trim()
+        : base;
     }
-    const requeteArchives = [...contexteArchives, ...motsArchives.map((m) => `"${m}"`)].join(' AND ');
 
     const tout = p.type === 'tout';
-    const numero = p.page && /^\d+$/.test(p.page) ? Number(p.page) : 0;
-    const [videos, documents, images] = await Promise.allSettled([
-      tout || p.type === 'videos'
-        ? this.videosPreferees(requeteEad, requeteVideos, tout ? 4 : 12, p.type === 'videos' ? p.page : undefined)
-        : Promise.resolve({ videos: [], suivant: null } as PageVideos),
-      tout
-        ? this.chercherDocuments(requeteLivres, requeteArchives, 4, 0)
-        : p.type === 'documents'
-          ? this.chercherDocuments(requeteLivres, requeteArchives, 10, numero)
-          : Promise.resolve({ documents: [], suivant: null } as PageDocuments),
-      tout
-        ? this.chercherImages(requeteImages, 5, 0)
-        : p.type === 'images'
-          ? this.chercherImages(requeteImages, 12, numero)
-          : Promise.resolve({ images: [], suivant: null } as PageImages),
-    ]);
-    const erreurs: { videos?: string; documents?: string; images?: string } = {};
-    if (videos.status === 'rejected') erreurs.videos = this.messageErreur(videos.reason, 'videos');
-    if (documents.status === 'rejected') erreurs.documents = this.messageErreur(documents.reason, 'livres');
-    if (images.status === 'rejected') erreurs.images = this.messageErreur(images.reason, 'images');
-    return {
-      videos: videos.status === 'fulfilled' ? videos.value.videos : [],
-      suiviVideos: videos.status === 'fulfilled' ? videos.value.suivant : null,
-      documents: documents.status === 'fulfilled' ? documents.value.documents : [],
-      suiviDocuments: documents.status === 'fulfilled' ? documents.value.suivant : null,
-      images: images.status === 'fulfilled' ? images.value.images : [],
-      suiviImages: images.status === 'fulfilled' ? images.value.suivant : null,
-      erreurs,
-    };
+    try {
+      const videos = await this.videosPreferees(requeteEad, requeteVideos, tout ? 4 : 12, p.type === 'videos' ? p.page : undefined, cles);
+      return { videos: videos.videos, suiviVideos: videos.suivant, erreurs: {} as { videos?: string } };
+    } catch (e) {
+      return { videos: [] as Video[], suiviVideos: null as string | null, erreurs: { videos: this.messageErreur(e, 'videos') } };
+    }
   }
 }

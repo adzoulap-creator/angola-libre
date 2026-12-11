@@ -23,6 +23,7 @@ model User {
   nomUtilisateur String?       @unique
   cycle          Cycle?
   publications   Publication[]
+  ressources     Ressource[]
 
   creeLe           DateTime  @default(now())
   derniereActivite DateTime?
@@ -60,4 +61,31 @@ model Publication {
   auteur    User     @relation(fields: [auteurId], references: [id], onDelete: Cascade)
 
   @@index([cycle, createdAt])
+}
+
+enum TypeDocument {
+  SUJET
+  CORRIGE
+  COURS
+  LIVRE
+}
+
+model Ressource {
+  id       Int          @id @default(autoincrement())
+  titre    String
+  cycle    Cycle
+  matiere  String
+  type     TypeDocument
+  examen   String?
+  annee    Int?
+  publicId String       @unique
+  version  Int
+  format   String
+  pages    Int
+  creeLe   DateTime     @default(now())
+  auteurId Int
+  auteur   User         @relation(fields: [auteurId], references: [id], onDelete: Cascade)
+
+  @@index([cycle, matiere])
+  @@index([examen, annee])
 }

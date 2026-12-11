@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Illustration, Livre, Video } from './ApprentissageParts'
+import type { Video } from './ApprentissageParts'
+import type { Ressource } from './bibliotheque'
 import Contenu from './Contenu'
+import LecteurPages from './LecteurPages'
 import LecteurYT from './LecteurYT'
+import api from '../api/client'
 import type { CycleCode } from '../cycles'
 import './Apprentissage.css'
 
-export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
+export default function Apprentissage({ cycle, peutAjouter }: { cycle: CycleCode; peutAjouter: boolean }) {
   const [mode, setMode] = useState<'cours' | 'examen'>('cours')
   const [lecteur, setLecteur] = useState<Video | null>(null)
-  const [lecture, setLecture] = useState<Livre | null>(null)
-  const [photo, setPhoto] = useState<Illustration | null>(null)
+  const [visu, setVisu] = useState<{ liste: Ressource[]; index: number } | null>(null)
+  const [version, setVersion] = useState(0)
   const boite = useRef<HTMLDivElement>(null)
   const playerRef = useRef<HTMLDivElement>(null)
   const [paysage, setPaysage] = useState(false)
@@ -88,13 +91,9 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
   }, [])
 
   useEffect(() => {
-    if (!lecteur && !photo && !lecture) return
+    if (!lecteur && !visu) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setLecteur(null)
-        setPhoto(null)
-        setLecture(null)
-      }
+      if (e.key === 'Escape' && !document.fullscreenElement) setLecteur(null)
     }
     const precedent = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -103,7 +102,13 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
       document.body.style.overflow = precedent
       window.removeEventListener('keydown', onKey)
     }
-  }, [lecteur, photo, lecture])
+  }, [lecteur, visu])
+
+  const supprimer = useCallback(async (r: Ressource) => {
+    await api.delete(`/bibliotheque/${r.id}`)
+    setVisu(null)
+    setVersion((v) => v + 1)
+  }, [])
 
   return (
     <section className="ap">
@@ -135,9 +140,11 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
         mode={mode}
         cycle={cycle}
         examen={mode === 'examen' ? examen : undefined}
+        peutAjouter={peutAjouter}
+        version={version}
         onOpenVideo={ouvrir}
-        onRead={setLecture}
-        onPhoto={setPhoto}
+        onOpenRessource={(liste, index) => setVisu({ liste, index })}
+        onChange={() => setVersion((v) => v + 1)}
       />
 
       {lecteur && (
@@ -184,44 +191,7 @@ export default function Apprentissage({ cycle }: { cycle: CycleCode }) {
         </div>
       )}
 
-      {lecture && /^https:\/\/(books\.google\.com|archive\.org)\//.test(lecture.lecteur) && (
-        <div className="ap-modal" role="dialog" aria-modal="true" aria-label={lecture.titre} onClick={() => setLecture(null)}>
-          <div className="ap-modal-box ap-modal-doc" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="ap-modal-close" onClick={() => setLecture(null)} aria-label="Fermer">
-              ✕
-            </button>
-            <div className="ap-doc">
-              <iframe
-                src={lecture.lecteur}
-                title={lecture.titre}
-                sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
-                allowFullScreen
-              />
-            </div>
-            <div className="ap-modal-info">
-              <b>{lecture.titre}</b>
-              {lecture.auteurs && <small>{lecture.auteurs}</small>}
-              <small>Source : {lecture.source}</small>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {photo && (
-        <div className="ap-modal" role="dialog" aria-modal="true" aria-label={photo.titre} onClick={() => setPhoto(null)}>
-          <div className="ap-modal-box" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="ap-modal-close" onClick={() => setPhoto(null)} aria-label="Fermer">
-              ✕
-            </button>
-            <img className="ap-photo" src={photo.miniature} alt={photo.titre} />
-            <div className="ap-modal-info">
-              <b>{photo.titre}</b>
-              {photo.auteur && <small>Auteur : {photo.auteur}</small>}
-              <small>Source : Wikimedia Commons</small>
-            </div>
-          </div>
-        </div>
-      )}
+      {visu && <LecteurPages liste={visu.liste} index={visu.index} onClose={() => setVisu(null)} onSupprime={supprimer} />}
     </section>
   )
 }

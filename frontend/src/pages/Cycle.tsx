@@ -197,7 +197,7 @@ export default function Cycle() {
           </div>
         </section>
 
-        {vue === 'apprendre' && <Apprentissage cycle={cycle.code} />}
+        {vue === 'apprendre' && <Apprentissage cycle={cycle.code} peutAjouter={role === 'ADMIN' || role === 'PROFESSEUR'} />}
 
         {vue === 'publications' && (
           <>

@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import api from '../api/client'
+import ChampMotDePasse from '../components/ChampMotDePasse'
 import { cycles, type CycleCode } from '../cycles'
 import './Login.css'
 import './Register.css'
@@ -176,53 +177,14 @@ export default function Register() {
                 />
               </label>
 
-              <label className="lg-field">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="5" y="11" width="14" height="10" rx="2" />
-                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                </svg>
-                <input
-                  type="password"
-                  placeholder="Mot de passe"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                />
-              </label>
+              <ChampMotDePasse value={password} onChange={setPassword} placeholder="Mot de passe" autoComplete="new-password" minLength={8} />
               <p className="rg-hint">8 caractères minimum.</p>
 
-              <label className="lg-field">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="5" y="11" width="14" height="10" rx="2" />
-                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                </svg>
-                <input
-                  type="password"
-                  placeholder="Confirmer le mot de passe"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  autoComplete="new-password"
-                  required
-                />
-              </label>
+              <ChampMotDePasse value={confirm} onChange={setConfirm} placeholder="Confirmer le mot de passe" autoComplete="new-password" />
 
               {staff && (
                 <>
-                  <label className="lg-field">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" />
-                    </svg>
-                    <input
-                      type="password"
-                      placeholder="Code d'inscription du personnel"
-                      value={code}
-                      onChange={(e) => setCode(e.target.value)}
-                      autoComplete="off"
-                      required
-                    />
-                  </label>
+                  <ChampMotDePasse value={code} onChange={setCode} placeholder="Code d'inscription du personnel" autoComplete="off" icone="bouclier" />
                   <p className="rg-hint">Ce code est remis par la direction de l'établissement.</p>
                 </>
               )}
