@@ -1,1 +1,1 @@
-export const etiquetteQr = 'ANGOLA'
+export const etiquetteQr = 'BRAZZA'
