@@ -1,11 +1,11 @@
 export const etablissement = {
-  nom: 'Angola Libre',
-  nomComplet: 'Complexe scolaire Angola Libre',
-  cycles: ['PRESCOLAIRE', 'PRIMAIRE', 'COLLEGE', 'LYCEE'] as string[],
+  nom: 'Savorgnan de Brazza',
+  nomComplet: 'Complexe scolaire Savorgnan de Brazza',
+  cycles: ['LYCEE'] as string[],
   couleurs: {
-    primaire: '#1d4ed8',
-    primaireFonce: '#0b2a8a',
-    fond: '#eef4ff',
-    encre: '#071a4d',
+    primaire: '#0f8f5f',
+    primaireFonce: '#0a4630',
+    fond: '#f4faf0',
+    encre: '#0a2a1e',
   },
 }
