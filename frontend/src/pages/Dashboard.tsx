@@ -5,6 +5,7 @@ import api from '../api/client'
 import CycleSelector from '../components/CycleSelector'
 import TopBar from '../components/TopBar'
 import { evenements, typeLabels, type Evenement } from '../data/evenements'
+import { etablissement } from '../etablissement'
 import './Dashboard.css'
 
 interface Classe {
@@ -155,7 +156,7 @@ export default function Dashboard() {
             <span className="db-t2">établissement</span>
           </h1>
           <div className="db-underline" />
-          <p className="db-school">Complexe scolaire Angola Libre</p>
+          <p className="db-school">{etablissement.nomComplet}</p>
         </section>
 
         <CycleSelector />

@@ -2,6 +2,7 @@ import { useRef, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ecole from '../assets/ecole.jpg'
 import InstallFab from '../components/InstallFab'
+import { etablissement } from '../etablissement'
 import './Home.css'
 
 export default function Home() {
@@ -29,7 +30,7 @@ export default function Home() {
       <div className="bg-orb orb-b" />
 
       <header className="home-nav">
-        <div className="brand">🎓 Angola Libre</div>
+        <div className="brand">🎓 {etablissement.nom}</div>
         <button className="btn-ghost" onClick={goNext}>
           {connected ? 'Ma plateforme' : 'Connexion'}
         </button>
@@ -64,7 +65,7 @@ export default function Home() {
             <div className="ring ring-2" />
 
             <div className="card-main">
-              <img src={ecole} alt="Complexe scolaire Angola Libre" />
+              <img src={ecole} alt={etablissement.nomComplet} />
               <div className="card-shine" />
             </div>
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { etablissement } from '../etablissement'
 import {
   detectPlatform,
   getDeferredPrompt,
@@ -49,13 +50,13 @@ export default function Install() {
 
       <main className="ins-main ins-main-one">
         <section className="ins-card">
-          <img className="ins-icon" src="/icons/icon-192.png" alt="Angola Libre" />
-          <h1>Angola Libre</h1>
+          <img className="ins-icon" src="/icons/icon-192.png" alt={etablissement.nom} />
+          <h1>{etablissement.nom}</h1>
           <p className="ins-sub">Application de gestion scolaire</p>
 
           {done ? (
             <div className="ins-status ins-ok">
-              ✅ L'application est installée. Ouvrez-la depuis l'icône « Angola Libre » de votre écran
+              ✅ L'application est installée. Ouvrez-la depuis l'icône « {etablissement.nom} » de votre écran
               d'accueil.
             </div>
           ) : canPrompt ? (

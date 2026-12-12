@@ -25,6 +25,7 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import api from '../api/client'
 import Fab from '../components/Fab'
 import TopBar from '../components/TopBar'
+import { etablissement } from '../etablissement'
 
 interface Classe {
   id: number
@@ -92,10 +93,10 @@ export default function Classes() {
   }
 
   return (
-    <Box sx={{ minHeight: '100dvh', background: 'linear-gradient(180deg, #eef4ff 0%, #f7faff 45%, #ffffff 100%)' }}>
+    <Box sx={{ minHeight: '100dvh', background: `linear-gradient(180deg, ${etablissement.couleurs.fond} 0%, #f7faff 45%, #ffffff 100%)` }}>
       <TopBar />
       <Container sx={{ py: { xs: 2, sm: 4 }, px: { xs: 1.5, sm: 3 } }}>
-        <Typography variant="h5" sx={{ fontWeight: 800, color: '#071a4d' }}>
+        <Typography variant="h5" sx={{ fontWeight: 800, color: etablissement.couleurs.encre }}>
           Gestion des classes
         </Typography>
         <Typography color="text.secondary" sx={{ mb: 2 }}>

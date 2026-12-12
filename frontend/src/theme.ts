@@ -1,9 +1,10 @@
 import { createTheme } from '@mui/material/styles'
+import { etablissement } from './etablissement'
 
 export const theme = createTheme({
   palette: {
-    primary: { main: '#1d4ed8', dark: '#0b2a8a' },
-    background: { default: '#eef4ff' },
+    primary: { main: etablissement.couleurs.primaire, dark: etablissement.couleurs.primaireFonce },
+    background: { default: etablissement.couleurs.fond },
   },
   shape: { borderRadius: 14 },
   typography: {

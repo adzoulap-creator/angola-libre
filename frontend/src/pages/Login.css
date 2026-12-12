@@ -11,8 +11,8 @@
   font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   color: #fff;
   background:
-    radial-gradient(1100px 650px at 75% 35%, #1d4ed8 0%, transparent 60%),
-    linear-gradient(135deg, #071a4d 0%, #0b2a8a 55%, #1236b8 100%);
+    radial-gradient(1100px 650px at 75% 35%, var(--c-1d4ed8) 0%, transparent 60%),
+    linear-gradient(135deg, var(--c-071a4d) 0%, var(--c-0b2a8a) 55%, var(--c-1236b8) 100%);
 }
 
 .lg-orb {
@@ -26,7 +26,7 @@
 .lg-orb-a {
   width: clamp(240px, 32vw, 380px);
   height: clamp(240px, 32vw, 380px);
-  background: #3b82f6;
+  background: var(--c-3b82f6);
   opacity: 0.5;
   top: -8%;
   left: -8%;
@@ -35,7 +35,7 @@
 .lg-orb-b {
   width: clamp(280px, 38vw, 440px);
   height: clamp(280px, 38vw, 440px);
-  background: #1e40af;
+  background: var(--c-1e40af);
   opacity: 0.5;
   bottom: -14%;
   right: -10%;
@@ -90,7 +90,7 @@
   bottom: -30px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(5, 36, 86, 0.45);
+  background: color-mix(in srgb, var(--c-052456) 45%, transparent);
   filter: blur(18px);
   transform: translateZ(-90px);
 }
@@ -101,8 +101,8 @@
   padding: 76px 34px 34px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.28);
-  background: linear-gradient(145deg, rgba(62, 112, 232, 0.96), rgba(22, 56, 156, 0.97));
-  box-shadow: 0 40px 70px rgba(4, 40, 70, 0.4);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c-3e70e8) 96%, transparent), color-mix(in srgb, var(--c-16389c) 97%, transparent));
+  box-shadow: 0 40px 70px color-mix(in srgb, var(--c-042846) 40%, transparent);
   transform-style: preserve-3d;
 }
 
@@ -130,9 +130,9 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 70%);
+  background: radial-gradient(circle at 35% 30%, var(--c-fde68a), var(--c-f59e0b) 70%);
   box-shadow:
-    0 18px 30px rgba(3, 25, 60, 0.55),
+    0 18px 30px color-mix(in srgb, var(--c-03193c) 55%, transparent),
     inset 0 2px 6px rgba(255, 255, 255, 0.25);
   transform: translateZ(70px);
 }
@@ -148,7 +148,7 @@
 .lg-user {
   width: 62px;
   height: 62px;
-  stroke: #0b2a8a;
+  stroke: var(--c-0b2a8a);
   stroke-width: 3;
 }
 
@@ -165,7 +165,7 @@
   margin: 0 0 24px;
   text-align: center;
   font-size: 14px;
-  color: #dbeafe;
+  color: var(--c-dbeafe);
   transform: translateZ(14px);
 }
 
@@ -180,7 +180,7 @@
 }
 
 .lg-field:focus-within {
-  border-bottom-color: #fbbf24;
+  border-bottom-color: var(--c-fbbf24);
 }
 
 .lg-field svg {
@@ -232,14 +232,14 @@
 .lg-check input {
   width: 16px;
   height: 16px;
-  accent-color: #fbbf24;
+  accent-color: var(--c-fbbf24);
 }
 
 .lg-link {
   padding: 4px 0;
   border: 0;
   background: none;
-  color: #dbeafe;
+  color: var(--c-dbeafe);
   font-size: 13px;
   font-style: italic;
   cursor: pointer;
@@ -258,8 +258,8 @@
 }
 
 .lg-error {
-  background: rgba(120, 20, 40, 0.55);
-  border: 1px solid rgba(255, 160, 170, 0.6);
+  background: color-mix(in srgb, var(--c-781428) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-ffa0aa) 60%, transparent);
 }
 
 .lg-info {
@@ -272,20 +272,20 @@
   min-height: 52px;
   border: 0;
   border-radius: 4px;
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
-  color: #0b1f5c;
+  background: linear-gradient(135deg, var(--c-fbbf24), var(--c-f59e0b));
+  color: var(--c-0b1f5c);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 2px;
   cursor: pointer;
-  box-shadow: 0 14px 28px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 14px 28px color-mix(in srgb, var(--c-f59e0b) 40%, transparent);
   transform: translateZ(34px);
   transition: transform 0.2s, background 0.2s;
   -webkit-tap-highlight-color: transparent;
 }
 
 .lg-submit:hover:not(:disabled) {
-  background: linear-gradient(135deg, #fcd34d, #f59e0b);
+  background: linear-gradient(135deg, var(--c-fcd34d), var(--c-f59e0b));
   transform: translateZ(46px) translateY(-2px);
 }
 
@@ -297,8 +297,8 @@
 .lg-sphere {
   position: absolute;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 28%, #ffffff 0, #bfdbfe 22%, #2563eb 62%, #0b2a8a 100%);
-  box-shadow: 0 18px 30px rgba(3, 40, 70, 0.35);
+  background: radial-gradient(circle at 30% 28%, #ffffff 0, var(--c-bfdbfe) 22%, var(--c-2563eb) 62%, var(--c-0b2a8a) 100%);
+  box-shadow: 0 18px 30px color-mix(in srgb, var(--c-032846) 35%, transparent);
   transform: translateZ(var(--z));
   animation: lgbob 7s ease-in-out infinite;
 }
@@ -414,7 +414,7 @@
   margin: 20px 0 0;
   text-align: center;
   font-size: 14px;
-  color: #dbeafe;
+  color: var(--c-dbeafe);
   transform: translateZ(18px);
 }
 

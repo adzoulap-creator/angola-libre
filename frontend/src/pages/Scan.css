@@ -6,8 +6,8 @@
   color: #fff;
   font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   background:
-    radial-gradient(1100px 650px at 75% 35%, #1d4ed8 0%, transparent 60%),
-    linear-gradient(135deg, #071a4d 0%, #0b2a8a 55%, #1236b8 100%);
+    radial-gradient(1100px 650px at 75% 35%, var(--c-1d4ed8) 0%, transparent 60%),
+    linear-gradient(135deg, var(--c-071a4d) 0%, var(--c-0b2a8a) 55%, var(--c-1236b8) 100%);
 }
 
 .sc-orb {
@@ -21,14 +21,14 @@
 
 .sc-orb-a {
   width: clamp(240px, 32vw, 420px);
-  background: #3b82f6;
+  background: var(--c-3b82f6);
   top: -10%;
   left: -8%;
 }
 
 .sc-orb-b {
   width: clamp(300px, 40vw, 520px);
-  background: #1e40af;
+  background: var(--c-1e40af);
   bottom: -14%;
   right: -8%;
 }
@@ -56,7 +56,7 @@
   border-radius: 26px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
-  box-shadow: 0 30px 60px rgba(3, 14, 50, 0.4);
+  box-shadow: 0 30px 60px color-mix(in srgb, var(--c-030e32) 40%, transparent);
   text-align: center;
   animation: sc-rise 0.6s ease backwards;
 }
@@ -65,7 +65,7 @@
   width: 88px;
   height: 88px;
   border-radius: 22px;
-  box-shadow: 0 18px 32px rgba(3, 14, 50, 0.5);
+  box-shadow: 0 18px 32px color-mix(in srgb, var(--c-030e32) 50%, transparent);
 }
 
 .sc-card h1 {
@@ -78,14 +78,14 @@
   margin: 0;
   font-size: 15px;
   line-height: 1.55;
-  color: #dbeafe;
+  color: var(--c-dbeafe);
 }
 
 .sc-help {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: #bfdbfe;
+  color: var(--c-bfdbfe);
 }
 
 .sc-primary {
@@ -95,12 +95,12 @@
   padding: 14px 24px;
   border: 0;
   border-radius: 14px;
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
-  color: #0b1f5c;
+  background: linear-gradient(135deg, var(--c-fbbf24), var(--c-f59e0b));
+  color: var(--c-0b1f5c);
   font-size: 16px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 14px 30px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--c-f59e0b) 40%, transparent);
   transition: transform 0.2s;
   -webkit-tap-highlight-color: transparent;
 }
@@ -136,9 +136,9 @@
 }
 
 .sc-error {
-  background: rgba(239, 68, 68, 0.2);
-  border: 1px solid rgba(252, 165, 165, 0.65);
-  color: #fee2e2;
+  background: color-mix(in srgb, var(--c-ef4444) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-fca5a5) 65%, transparent);
+  color: var(--c-fee2e2);
 }
 
 .sc-wait {
@@ -154,7 +154,7 @@
   display: block;
   margin-top: 2px;
   font-size: 12px;
-  color: #bfdbfe;
+  color: var(--c-bfdbfe);
 }
 
 .sc-spin {
@@ -163,7 +163,7 @@
   height: 24px;
   border-radius: 50%;
   border: 3px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #fbbf24;
+  border-top-color: var(--c-fbbf24);
   animation: sc-turn 0.8s linear infinite;
 }
 
@@ -173,8 +173,8 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 22px;
-  background: #02091f;
-  box-shadow: 0 22px 40px rgba(3, 14, 50, 0.45);
+  background: var(--c-02091f);
+  box-shadow: 0 22px 40px color-mix(in srgb, var(--c-030e32) 45%, transparent);
 }
 
 .sc-view video {
@@ -187,9 +187,9 @@
 .sc-frame {
   position: absolute;
   inset: 14%;
-  border: 3px solid #fbbf24;
+  border: 3px solid var(--c-fbbf24);
   border-radius: 18px;
-  box-shadow: 0 0 0 999px rgba(2, 9, 31, 0.35);
+  box-shadow: 0 0 0 999px color-mix(in srgb, var(--c-02091f) 35%, transparent);
   pointer-events: none;
 }
 
@@ -199,8 +199,8 @@
   right: 14%;
   top: 14%;
   height: 2px;
-  background: #fbbf24;
-  box-shadow: 0 0 12px #fbbf24;
+  background: var(--c-fbbf24);
+  box-shadow: 0 0 12px var(--c-fbbf24);
   animation: sc-sweep 2s ease-in-out infinite alternate;
   pointer-events: none;
 }
@@ -237,7 +237,7 @@
   padding: 8px 12px;
   border: 0;
   background: none;
-  color: #bfdbfe;
+  color: var(--c-bfdbfe);
   font-family: inherit;
   font-size: 13px;
   text-decoration: underline;
