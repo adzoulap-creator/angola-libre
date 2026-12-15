@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import api from '../api/client'
 import CycleSelector from '../components/CycleSelector'
+import SitesStats from '../components/SitesStats'
 import TopBar from '../components/TopBar'
 import { evenements, typeLabels, type Evenement } from '../data/evenements'
 import { etablissement } from '../etablissement'
@@ -12,6 +13,7 @@ interface Classe {
   id: number
   nom: string
   niveau: string
+  site?: string | null
   eleves: unknown[]
 }
 
@@ -50,6 +52,7 @@ export default function Dashboard() {
   const role = localStorage.getItem('role') ?? ''
   const isAdmin = role === 'ADMIN'
   const [classes, setClasses] = useState<Classe[]>([])
+  const [siteVu, setSiteVu] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const now = useMemo(() => new Date(), [])
@@ -77,8 +80,9 @@ export default function Dashboard() {
       .finally(() => setLoading(false))
   }, [navigate, isAdmin])
 
-  const totalEleves = classes.reduce((sum, c) => sum + c.eleves.length, 0)
-  const maxEleves = Math.max(1, ...classes.map((c) => c.eleves.length))
+  const classesVue = siteVu ? classes.filter((c) => c.site === siteVu) : classes
+  const totalEleves = classesVue.reduce((sum, c) => sum + c.eleves.length, 0)
+  const maxEleves = Math.max(1, ...classesVue.map((c) => c.eleves.length))
 
   const mois = now.getMonth()
   const startYear = mois >= 9 ? now.getFullYear() : now.getFullYear() - 1
@@ -159,6 +163,8 @@ export default function Dashboard() {
           <p className="db-school">{etablissement.nomComplet}</p>
         </section>
 
+        <SitesStats site={siteVu} onSite={setSiteVu} />
+
         <CycleSelector />
 
         <section>
@@ -177,7 +183,7 @@ export default function Dashboard() {
                   <p className="db-stat-label">Élèves inscrits</p>
                   <p className="db-stat-value">{loading ? '–' : <CountUp value={totalEleves} />}</p>
                   <p className="db-stat-hint">
-                    dans {classes.length} classe{classes.length > 1 ? 's' : ''}
+                    dans {classesVue.length} classe{classesVue.length > 1 ? 's' : ''}
                   </p>
                 </div>
               </article>
@@ -189,10 +195,10 @@ export default function Dashboard() {
                 <div>
                   <p className="db-stat-label">Classes</p>
                   <p className="db-stat-value">
-                    {loading ? '–' : <CountUp value={classes.length} />}
+                    {loading ? '–' : <CountUp value={classesVue.length} />}
                   </p>
                   <p className="db-stat-hint">
-                    {new Set(classes.map((c) => c.niveau)).size} niveau(x)
+                    {new Set(classesVue.map((c) => c.niveau)).size} niveau(x)
                   </p>
                 </div>
               </article>
@@ -301,7 +307,7 @@ export default function Dashboard() {
             {isAdmin && (
               <article className="db-card">
                 <h3 className="db-card-title">Élèves par classe</h3>
-                {classes.length === 0 ? (
+                {classesVue.length === 0 ? (
                   <div className="db-empty">
                     <p>{loading ? 'Chargement...' : 'Aucune classe pour le moment.'}</p>
                     {!loading && (
@@ -310,7 +316,7 @@ export default function Dashboard() {
                   </div>
                 ) : (
                   <ul className="db-bars">
-                    {[...classes]
+                    {[...classesVue]
                       .sort((a, b) => a.nom.localeCompare(b.nom))
                       .map((c) => (
                         <li key={c.id}>

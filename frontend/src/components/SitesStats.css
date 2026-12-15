@@ -1,0 +1,103 @@
+.st {
+  margin: 8px 0 26px;
+}
+
+.st-sites {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+
+.st-site {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 78px;
+  padding: 14px 18px;
+  border: 1px solid var(--teinte);
+  border-radius: 18px;
+  background: #ffffff;
+  color: var(--c-071a4d);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 10px 24px var(--teinte-douce);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.st-site b {
+  font-size: 18px;
+}
+
+.st-site small {
+  font-size: 13px;
+  color: var(--c-46557a);
+}
+
+.st-site:hover {
+  transform: translateY(-3px);
+}
+
+.st-site.is-active {
+  border-color: var(--c-fbbf24);
+  background: linear-gradient(135deg, #ffffff 0%, var(--teinte-douce) 100%);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--c-fbbf24) 45%, transparent),
+    0 14px 30px var(--teinte);
+}
+
+.st-titre {
+  margin: 18px 0 10px;
+  font-size: 20px;
+  color: var(--c-071a4d);
+}
+
+.st-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.st-lien {
+  margin-top: 12px;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  color: var(--c-0b2a8a);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.st-lien:hover {
+  text-decoration: underline;
+}
+
+.st-mine {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+}
+
+.st-mine-icon {
+  font-size: 28px;
+}
+
+.st-mine p {
+  margin: 0;
+}
+
+.st-mine-label {
+  font-size: 13px;
+  color: var(--c-46557a);
+}
+
+.st-mine-name {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--c-071a4d);
+}

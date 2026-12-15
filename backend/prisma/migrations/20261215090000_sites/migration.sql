@@ -1,0 +1,2 @@
+ALTER TABLE "User" ADD COLUMN "site" TEXT;
+ALTER TABLE "Classe" ADD COLUMN "site" TEXT;

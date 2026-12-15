@@ -155,10 +155,11 @@ export default function Cycle() {
     setChoixErreur('')
     setChoixEnCours(true)
     try {
-      const { data } = await api.post<{ access_token: string; role: string; cycle: string | null }>('/auth/cycle', { cycle: code })
+      const { data } = await api.post<{ access_token: string; role: string; cycle: string | null; site?: string | null }>('/auth/cycle', { cycle: code })
       localStorage.setItem('token', data.access_token)
       localStorage.setItem('role', data.role)
       localStorage.setItem('cycle', data.cycle ?? '')
+      localStorage.setItem('site', data.site ?? '')
       setVersion((v) => v + 1)
       const cible = cycleByCode(data.cycle)
       if (cible) navigate(`/cycle/${cible.slug}?vue=publications`)
