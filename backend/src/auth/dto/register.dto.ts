@@ -25,6 +25,10 @@ export class RegisterDto {
   cycle?: (typeof CYCLES)[number];
 
   @IsOptional()
+  @Matches(/^[A-Za-z0-9_-]{1,20}$/, { message: 'Site invalide' })
+  site?: string;
+
+  @IsOptional()
   @IsString()
   code?: string;
 }

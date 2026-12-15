@@ -22,6 +22,7 @@ model User {
 
   nomUtilisateur String?       @unique
   cycle          Cycle?
+  site           String?
   publications   Publication[]
   ressources     Ressource[]
 
@@ -33,6 +34,7 @@ model Classe {
   id     Int     @id @default(autoincrement())
   nom    String
   niveau String
+  site   String?
   eleves Eleve[]
 }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import api from '../api/client'
 import TopBar from '../components/TopBar'
 import { cycleByCode } from '../cycles'
+import { nomSite, sites } from '../sites'
 import './Dashboard.css'
 import './Membres.css'
 
@@ -10,6 +11,7 @@ interface Membre {
   nomUtilisateur: string
   role: string
   cycle: string | null
+  site: string | null
   creeLe: string
   derniereActivite: string | null
   enLigne: boolean
@@ -52,6 +54,7 @@ export default function Membres() {
   const [data, setData] = useState<Reponse | null>(null)
   const [erreur, setErreur] = useState('')
   const [filtre, setFiltre] = useState('')
+  const [filtreSite, setFiltreSite] = useState('')
   const [saisie, setSaisie] = useState('')
 
   const charger = useCallback(() => {
@@ -75,9 +78,9 @@ export default function Membres() {
   const liste = useMemo(() => {
     const terme = saisie.trim().toLowerCase()
     return (data?.membres ?? []).filter(
-      (m) => (!filtre || m.role === filtre) && (!terme || m.nomUtilisateur.toLowerCase().includes(terme)),
+      (m) => (!filtre || m.role === filtre) && (!filtreSite || m.site === filtreSite) && (!terme || m.nomUtilisateur.toLowerCase().includes(terme)),
     )
-  }, [data, filtre, saisie])
+  }, [data, filtre, filtreSite, saisie])
 
   return (
     <div className="db">
@@ -114,6 +117,22 @@ export default function Membres() {
           ))}
         </div>
 
+        {sites.length > 0 && (
+          <div className="mb-chips" role="group" aria-label="Filtrer par site">
+            {[{ id: '', nom: 'Tous les sites' }, ...sites].map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={filtreSite === s.id}
+                className={`mb-chip${filtreSite === s.id ? ' is-active' : ''}`}
+                onClick={() => setFiltreSite(s.id)}
+              >
+                {s.nom}
+              </button>
+            ))}
+          </div>
+        )}
+
         <input
           className="mb-search"
           type="search"
@@ -140,6 +159,7 @@ export default function Membres() {
                 <small>
                   {roleLabels[m.role] ?? m.role}
                   {m.cycle ? ` · ${cycleByCode(m.cycle)?.nom ?? m.cycle}` : ''}
+                  {m.site ? ` · ${nomSite(m.site) || m.site}` : ''}
                 </small>
               </div>
               <div className="mb-meta">

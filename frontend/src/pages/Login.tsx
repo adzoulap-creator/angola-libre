@@ -40,6 +40,7 @@ export default function Login() {
       localStorage.setItem('token', data.access_token)
       localStorage.setItem('role', data.role)
       localStorage.setItem('cycle', data.cycle ?? '')
+      localStorage.setItem('site', data.site ?? '')
       if (remember) {
         localStorage.setItem('savedEmail', email)
       } else {

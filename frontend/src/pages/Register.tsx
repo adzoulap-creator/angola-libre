@@ -5,6 +5,7 @@ import api from '../api/client'
 import ChampMotDePasse from '../components/ChampMotDePasse'
 import { cycles, type CycleCode } from '../cycles'
 import { etablissement } from '../etablissement'
+import { sites } from '../sites'
 import './Login.css'
 import './Register.css'
 
@@ -34,12 +35,14 @@ export default function Register() {
   const [role, setRole] = useState<Role>('PARENT')
   const [username, setUsername] = useState('')
   const [cycle, setCycle] = useState<CycleCode | ''>('')
+  const [site, setSite] = useState('')
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
   const sceneRef = useRef<HTMLDivElement>(null)
   const staff = role === 'ADMIN' || role === 'PROFESSEUR'
+  const choisitSite = sites.length > 0 && role !== 'ADMIN'
 
   const handleMove = (e: MouseEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -65,6 +68,10 @@ export default function Register() {
       setError('Choisissez votre cycle')
       return
     }
+    if (choisitSite && !site) {
+      setError('Choisissez votre site')
+      return
+    }
     setLoading(true)
     try {
       await api.post('/auth/register', {
@@ -73,12 +80,14 @@ export default function Register() {
         role,
         nomUtilisateur: username.trim(),
         ...(role === 'ELEVE' ? { cycle } : {}),
+        ...(choisitSite ? { site } : {}),
         ...(staff ? { code } : {}),
       })
       const { data } = await api.post('/auth/login', { email, password })
       localStorage.setItem('token', data.access_token)
       localStorage.setItem('role', data.role)
       localStorage.setItem('cycle', data.cycle ?? '')
+      localStorage.setItem('site', data.site ?? '')
       navigate('/tableau-de-bord')
     } catch (err) {
       setError(messageFrom(err))
@@ -124,6 +133,24 @@ export default function Register() {
                   </button>
                 ))}
               </div>
+
+              {choisitSite && (
+                <>
+                  <p className="rg-label">Votre site</p>
+                  <div className="rg-roles">
+                    {sites.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className={`rg-role${site === s.id ? ' is-active' : ''}`}
+                        onClick={() => setSite(s.id)}
+                      >
+                        {s.nom}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
 
               {role === 'ELEVE' && (
                 <>

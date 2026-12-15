@@ -54,6 +54,7 @@ export class AuthService {
           role: dto.role as any,
           nomUtilisateur: dto.nomUtilisateur,
           cycle: dto.role === 'ELEVE' ? dto.cycle : null,
+          site: dto.role === 'ADMIN' ? null : (dto.site ?? null),
         },
       });
       return {
@@ -62,6 +63,7 @@ export class AuthService {
         role: user.role,
         nomUtilisateur: user.nomUtilisateur,
         cycle: user.cycle,
+        site: user.site,
       };
     } catch (e) {
       const error = e as { code?: string; meta?: { target?: string[] | string } };
@@ -137,6 +139,7 @@ export class AuthService {
     role: string;
     nomUtilisateur: string | null;
     cycle: string | null;
+    site: string | null;
   }) {
     await this.prisma.user.update({ where: { id: user.id }, data: { derniereActivite: new Date() } });
     const token = await this.jwt.signAsync(
@@ -148,6 +151,7 @@ export class AuthService {
       role: user.role,
       nomUtilisateur: user.nomUtilisateur,
       cycle: user.cycle,
+      site: user.site,
     };
   }
 }

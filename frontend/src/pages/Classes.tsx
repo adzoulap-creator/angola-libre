@@ -11,6 +11,7 @@ import {
   DialogTitle,
   Container,
   IconButton,
+  MenuItem,
   Paper,
   Table,
   TableBody,
@@ -26,11 +27,13 @@ import api from '../api/client'
 import Fab from '../components/Fab'
 import TopBar from '../components/TopBar'
 import { etablissement } from '../etablissement'
+import { nomSite, sites } from '../sites'
 
 interface Classe {
   id: number
   nom: string
   niveau: string
+  site?: string | null
   eleves: unknown[]
 }
 
@@ -38,6 +41,7 @@ export default function Classes() {
   const [classes, setClasses] = useState<Classe[]>([])
   const [nom, setNom] = useState('')
   const [niveau, setNiveau] = useState('')
+  const [site, setSite] = useState('')
   const [error, setError] = useState('')
   const [ouvert, setOuvert] = useState(false)
   const navigate = useNavigate()
@@ -72,9 +76,10 @@ export default function Classes() {
     e.preventDefault()
     setError('')
     try {
-      await api.post('/classes', { nom, niveau })
+      await api.post('/classes', { nom, niveau, ...(sites.length > 0 && site ? { site } : {}) })
       setNom('')
       setNiveau('')
+      setSite('')
       setOuvert(false)
       load()
     } catch {
@@ -115,6 +120,15 @@ export default function Classes() {
               <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
                 <TextField label="Nom" size="small" value={nom} onChange={(e) => setNom(e.target.value)} required autoFocus />
                 <TextField label="Niveau" size="small" value={niveau} onChange={(e) => setNiveau(e.target.value)} required />
+                {sites.length > 0 && (
+                  <TextField select label="Site" size="small" value={site} onChange={(e) => setSite(e.target.value)} required>
+                    {sites.map((s) => (
+                      <MenuItem key={s.id} value={s.id}>
+                        {s.nom}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
               </DialogContent>
               <DialogActions sx={{ px: 3, pb: 2 }}>
                 <Button onClick={() => setOuvert(false)}>Annuler</Button>
@@ -132,6 +146,7 @@ export default function Classes() {
                 <TableRow>
                   <TableCell>Nom</TableCell>
                   <TableCell>Niveau</TableCell>
+                  {sites.length > 0 && <TableCell>Site</TableCell>}
                   <TableCell>Élèves</TableCell>
                   {canDelete && <TableCell />}
                 </TableRow>
@@ -141,6 +156,7 @@ export default function Classes() {
                   <TableRow key={c.id}>
                     <TableCell>{c.nom}</TableCell>
                     <TableCell>{c.niveau}</TableCell>
+                    {sites.length > 0 && <TableCell>{nomSite(c.site) || '–'}</TableCell>}
                     <TableCell>{c.eleves.length}</TableCell>
                     {canDelete && (
                       <TableCell align="right">
