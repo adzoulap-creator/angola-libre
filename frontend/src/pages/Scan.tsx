@@ -3,8 +3,10 @@ import { useLocation } from 'react-router-dom'
 import jsQR from 'jsqr'
 import { extractKey, unlock, verifyKey } from '../access'
 import InstallFab from '../components/InstallFab'
+import FondMarbre from '../components/FondMarbre'
 import { etablissement } from '../etablissement'
 import './Scan.css'
+import './ScanMarbre.css'
 
 type Status = 'idle' | 'camera' | 'checking' | 'invalid' | 'network' | 'denied' | 'unsupported'
 
@@ -173,9 +175,8 @@ export default function Scan({ onUnlocked }: Props) {
   }
 
   return (
-    <div className="sc">
-      <div className="sc-orb sc-orb-a" />
-      <div className="sc-orb sc-orb-b" />
+    <div className="sc sc-split">
+      <FondMarbre />
 
       <main className="sc-main">
         <section className="sc-card">
@@ -272,7 +273,7 @@ export default function Scan({ onUnlocked }: Props) {
               )}
               <input ref={fileRef} type="file" accept="image/*" onChange={importImage} hidden />
               <button type="button" className="sc-link" onClick={() => fileRef.current?.click()}>
-                🖼
+                QR
               </button>
             </>
           )}
