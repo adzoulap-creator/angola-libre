@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/client'
+import IconeStat from './IconeStat'
 import { nomSite, sites } from '../sites'
 import './SitesStats.css'
 
@@ -57,7 +58,9 @@ export default function SitesStats({ site, onSite }: Props) {
     return (
       <section className="st">
         <div className="st-mine db-card">
-          <span className="st-mine-icon">🏫</span>
+          <span className="st-mine-icon">
+            <IconeStat nom="classes" />
+          </span>
           <div>
             <p className="st-mine-label">Votre site</p>
             <p className="st-mine-name">{nomSite(monSite) || monSite}</p>
@@ -105,7 +108,9 @@ export default function SitesStats({ site, onSite }: Props) {
       <h3 className="st-titre">{titre}</h3>
       <div className="st-stats">
         <article className="db-card db-stat">
-          <div className="db-stat-icon">🎓</div>
+          <div className="db-stat-icon">
+            <IconeStat nom="eleves" />
+          </div>
           <div>
             <p className="db-stat-label">Élèves</p>
             <p className="db-stat-value">{chargement ? '–' : vue.eleves}</p>
@@ -113,7 +118,9 @@ export default function SitesStats({ site, onSite }: Props) {
           </div>
         </article>
         <article className="db-card db-stat">
-          <div className="db-stat-icon">👩‍🏫</div>
+          <div className="db-stat-icon">
+            <IconeStat nom="profs" />
+          </div>
           <div>
             <p className="db-stat-label">Professeurs</p>
             <p className="db-stat-value">{chargement ? '–' : vue.profs}</p>
@@ -121,7 +128,9 @@ export default function SitesStats({ site, onSite }: Props) {
           </div>
         </article>
         <article className="db-card db-stat">
-          <div className="db-stat-icon">👪</div>
+          <div className="db-stat-icon">
+            <IconeStat nom="parents" />
+          </div>
           <div>
             <p className="db-stat-label">Parents</p>
             <p className="db-stat-value">{chargement ? '–' : vue.parents}</p>
@@ -129,7 +138,9 @@ export default function SitesStats({ site, onSite }: Props) {
           </div>
         </article>
         <article className="db-card db-stat">
-          <div className="db-stat-icon">🟢</div>
+          <div className="db-stat-icon">
+            <IconeStat nom="ligne" />
+          </div>
           <div>
             <p className="db-stat-label">En ligne</p>
             <p className="db-stat-value">{chargement ? '–' : vue.enLigne}</p>

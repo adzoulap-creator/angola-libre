@@ -18,7 +18,7 @@ export default function TopBar() {
     <header className="tb">
       <div className="tb-inner">
         <button type="button" className="tb-brand" onClick={() => navigate('/tableau-de-bord')}>
-          🎓 {etablissement.nom}
+          {etablissement.nom}
         </button>
         <MobileMenu role={role} onLogout={logout} variant="dark" />
       </div>

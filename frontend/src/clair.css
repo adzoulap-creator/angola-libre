@@ -162,11 +162,23 @@
 }
 
 .lg-field input {
-  color: var(--c-071a4d);
+  color: #000000;
+  caret-color: #000000;
 }
 
 .lg-field input::placeholder {
-  color: color-mix(in srgb, var(--c-071a4d) 55%, #ffffff);
+  color: #6b7280;
+}
+
+.lg-field input:-webkit-autofill,
+.lg-field input:-webkit-autofill:hover,
+.lg-field input:-webkit-autofill:focus,
+.lg-field input:-webkit-autofill:active {
+  -webkit-text-fill-color: #000000;
+  caret-color: #000000;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+  transition: background-color 9999s ease-out;
 }
 
 .lg-field .pw-eye:hover,

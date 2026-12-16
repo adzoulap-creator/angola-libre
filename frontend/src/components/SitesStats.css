@@ -84,7 +84,14 @@
 }
 
 .st-mine-icon {
-  font-size: 28px;
+  display: grid;
+  place-items: center;
+  color: var(--c-0b2a8a);
+}
+
+.st-mine-icon svg {
+  width: 30px;
+  height: 30px;
 }
 
 .st-mine p {
