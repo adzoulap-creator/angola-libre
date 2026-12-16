@@ -70,13 +70,13 @@ export default function Home() {
             </div>
 
             <div className="float f1">
-              <span>📚</span> Notes et bulletins
+              <span></span> Notes et bulletins
             </div>
             <div className="float f2">
-              <span>🗓️</span> Absences
+              <span></span> Absences
             </div>
             <div className="float f3">
-              <span>💬</span> Parents
+              <span></span> Parents
             </div>
 
             <div className="cube">

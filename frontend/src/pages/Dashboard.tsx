@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import api from '../api/client'
 import CycleSelector from '../components/CycleSelector'
+import IconeStat from '../components/IconeStat'
 import SitesStats from '../components/SitesStats'
 import TopBar from '../components/TopBar'
+import { cycles, type CycleCode, type CycleInfo } from '../cycles'
 import { evenements, typeLabels, type Evenement } from '../data/evenements'
 import { etablissement } from '../etablissement'
 import './Dashboard.css'
@@ -45,6 +47,62 @@ function useCountUp(target: number) {
 
 function CountUp({ value }: { value: number }) {
   return <>{useCountUp(value)}</>
+}
+
+function EntreesCycle({ cycle }: { cycle: CycleInfo }) {
+  const navigate = useNavigate()
+  const [nombre, setNombre] = useState<number | null>(null)
+
+  useEffect(() => {
+    api
+      .get<Partial<Record<CycleCode, number>>>('/publications/resume')
+      .then(({ data }) => setNombre(data[cycle.code] ?? 0))
+      .catch(() => undefined)
+  }, [cycle.code])
+
+  const libelle =
+    nombre === null ? 'Voir les publications' : `${nombre} publication${nombre > 1 ? 's' : ''}`
+
+  return (
+    <section className="db-entrees-bloc">
+      <div className="db-cycle-head">
+        <span className="db-cycle-badge">{cycle.nom}</span>
+        <h2>{cycle.desc}</h2>
+      </div>
+
+      <div className="db-entrees">
+        <button
+          type="button"
+          className="db-card db-entree"
+          onClick={() => navigate(`/cycle/${cycle.slug}?vue=apprentissage`)}
+        >
+          <span className="db-entree-icone">
+            <IconeStat nom="apprentissage" />
+          </span>
+          <span className="db-entree-texte">
+            <strong>Apprentissage</strong>
+            <small>Cours, vidéos, documents et sujets d'examens</small>
+          </span>
+          <i className="db-entree-fleche" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          className="db-card db-entree"
+          onClick={() => navigate(`/cycle/${cycle.slug}?vue=publications`)}
+        >
+          <span className="db-entree-icone">
+            <IconeStat nom="publications" />
+          </span>
+          <span className="db-entree-texte">
+            <strong>Publications</strong>
+            <small>{libelle}</small>
+          </span>
+          <i className="db-entree-fleche" aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+  )
 }
 
 export default function Dashboard() {
@@ -165,7 +223,7 @@ export default function Dashboard() {
 
         <SitesStats site={siteVu} onSite={setSiteVu} />
 
-        <CycleSelector />
+        {cycles.length === 1 ? <EntreesCycle cycle={cycles[0]} /> : <CycleSelector />}
 
         <section>
           <div className="db-cycle-head">
@@ -178,7 +236,9 @@ export default function Dashboard() {
           <div className={`db-stats${isAdmin ? '' : ' db-stats-few'}`}>
             {isAdmin && (
               <article className="db-card db-stat">
-                <div className="db-stat-icon">🎓</div>
+                <div className="db-stat-icon">
+                  <IconeStat nom="eleves" />
+                </div>
                 <div>
                   <p className="db-stat-label">Élèves inscrits</p>
                   <p className="db-stat-value">{loading ? '–' : <CountUp value={totalEleves} />}</p>
@@ -191,7 +251,9 @@ export default function Dashboard() {
 
             {isAdmin && (
               <article className="db-card db-stat">
-                <div className="db-stat-icon">🏫</div>
+                <div className="db-stat-icon">
+                  <IconeStat nom="classes" />
+                </div>
                 <div>
                   <p className="db-stat-label">Classes</p>
                   <p className="db-stat-value">
@@ -205,7 +267,9 @@ export default function Dashboard() {
             )}
 
             <article className="db-card db-stat">
-              <div className="db-stat-icon">📅</div>
+              <div className="db-stat-icon">
+                <IconeStat nom="calendrier" />
+              </div>
               <div>
                 <p className="db-stat-label">Année scolaire</p>
                 <p className="db-stat-value db-stat-year">{anneeScolaire}</p>
@@ -214,7 +278,9 @@ export default function Dashboard() {
             </article>
 
             <article className="db-card db-stat">
-              <div className="db-stat-icon">⏰</div>
+              <div className="db-stat-icon">
+                <IconeStat nom="horloge" />
+              </div>
               <div>
                 <p className="db-stat-label">Prochain événement</p>
                 <p className="db-stat-value db-stat-small">{prochain ? prochain.titre : 'Aucun'}</p>

@@ -62,6 +62,11 @@ export default function MobileMenu({ role, onLogout, variant = 'light' }: Props)
   }
 
   const page = (path: string) => location.pathname === path
+  const cycleUnique = cycles.length === 1 ? cycles[0] : null
+  const vuesCycleUnique = [
+    { cle: 'apprentissage', nom: 'Apprentissage' },
+    { cle: 'publications', nom: 'Publications' },
+  ]
 
   return (
     <>
@@ -99,17 +104,31 @@ export default function MobileMenu({ role, onLogout, variant = 'light' }: Props)
                 Tableau de bord
               </button>
 
-              <button
-                type="button"
-                className={`mm-item mm-toggle${slugActuel ? ' is-current-soft' : ''}`}
-                aria-expanded={cyclesOuverts}
-                onClick={() => setCyclesOuverts((v) => !v)}
-              >
-                Cycles
-                <i className={`mm-chevron${cyclesOuverts ? ' is-up' : ''}`} aria-hidden="true" />
-              </button>
+              {cycleUnique &&
+                vuesCycleUnique.map((v) => (
+                  <button
+                    key={v.cle}
+                    type="button"
+                    className={`mm-item${slugActuel === cycleUnique.slug && vueActuelle === v.cle ? ' is-current' : ''}`}
+                    onClick={() => go(`/cycle/${cycleUnique.slug}?vue=${v.cle}`)}
+                  >
+                    {v.nom}
+                  </button>
+                ))}
 
-              {cyclesOuverts && (
+              {!cycleUnique && (
+                <button
+                  type="button"
+                  className={`mm-item mm-toggle${slugActuel ? ' is-current-soft' : ''}`}
+                  aria-expanded={cyclesOuverts}
+                  onClick={() => setCyclesOuverts((v) => !v)}
+                >
+                  Cycles
+                  <i className={`mm-chevron${cyclesOuverts ? ' is-up' : ''}`} aria-hidden="true" />
+                </button>
+              )}
+
+              {!cycleUnique && cyclesOuverts && (
                 <div className="mm-cycles">
                   {cycles.map((c) => {
                     const selection = choisi === c.slug

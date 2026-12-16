@@ -18,6 +18,8 @@ const roles: { value: Role; label: string }[] = [
   { value: 'ADMIN', label: 'Administration' },
 ]
 
+const cycleUnique: CycleCode | '' = cycles.length === 1 ? (cycles[0].code as CycleCode) : ''
+
 function messageFrom(err: unknown) {
   if (axios.isAxiosError(err)) {
     if (!err.response) return 'Serveur injoignable. Vérifiez que le backend est lancé.'
@@ -34,7 +36,7 @@ export default function Register() {
   const [confirm, setConfirm] = useState('')
   const [role, setRole] = useState<Role>('PARENT')
   const [username, setUsername] = useState('')
-  const [cycle, setCycle] = useState<CycleCode | ''>('')
+  const [cycle, setCycle] = useState<CycleCode | ''>(cycleUnique)
   const [site, setSite] = useState('')
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -152,7 +154,7 @@ export default function Register() {
                 </>
               )}
 
-              {role === 'ELEVE' && (
+              {role === 'ELEVE' && !cycleUnique && (
                 <>
                   <p className="rg-label">Votre cycle</p>
                   <div className="rg-roles">
